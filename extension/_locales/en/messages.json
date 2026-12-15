@@ -1,0 +1,101 @@
+{
+  "extName": {
+    "message": "Mullvad Extension Unofficial"
+  },
+  "extDescription": {
+    "message": "Pick a Mullvad exit location for the browser or for single sites. Needs the Mullvad VPN app. Not affiliated with Mullvad."
+  },
+  "hopVpn": {
+    "message": "Mullvad VPN app"
+  },
+  "hopProxy": {
+    "message": "Browser proxy"
+  },
+  "hopExit": {
+    "message": "Sites see"
+  },
+  "allSites": {
+    "message": "Use a proxy for all sites"
+  },
+  "chooseLocation": {
+    "message": "Choose a location"
+  },
+  "siteDefault": {
+    "message": "Default"
+  },
+  "siteProxy": {
+    "message": "Proxy"
+  },
+  "siteDirect": {
+    "message": "No proxy"
+  },
+  "otherRules": {
+    "message": "Other sites with their own setting"
+  },
+  "remove": {
+    "message": "Remove"
+  },
+  "removeRule": {
+    "message": "Remove the setting for $1"
+  },
+  "webrtc": {
+    "message": "Block WebRTC leaks"
+  },
+  "webrtcHint": {
+    "message": "Turn off if video calls fail"
+  },
+  "back": {
+    "message": "Back"
+  },
+  "searchPlaceholder": {
+    "message": "Country, city or server"
+  },
+  "loading": {
+    "message": "Loading locations…"
+  },
+  "listFailed": {
+    "message": "Couldn't load the locations. Check your connection, then go back and try again."
+  },
+  "noMatches": {
+    "message": "No location matches that."
+  },
+  "serverCount": {
+    "message": "$1 servers"
+  },
+  "checking": {
+    "message": "Checking your connection…"
+  },
+  "headlineSafe": {
+    "message": "You're browsing through Mullvad"
+  },
+  "headlineExposed": {
+    "message": "You're not using Mullvad"
+  },
+  "headlineBroken": {
+    "message": "Can't reach the internet"
+  },
+  "vpnOff": {
+    "message": "Not connected"
+  },
+  "noAnswer": {
+    "message": "No answer"
+  },
+  "adviceVpnOff": {
+    "message": "Connect in the Mullvad VPN app to hide your IP address."
+  },
+  "adviceConnectVpn": {
+    "message": "Proxies only work while the Mullvad VPN app is connected. Connect it, or turn the proxy off."
+  },
+  "adviceTryAnother": {
+    "message": "This proxy isn't answering. Choose another location."
+  },
+  "adviceOffline": {
+    "message": "Mullvad's check didn't answer. Check your internet connection."
+  },
+  "adviceBlocked": {
+    "message": "Another extension or a policy controls the proxy settings, so your choice here has no effect."
+  },
+  "headlineProxyDown": {
+    "message": "Sites can't load through this proxy"
+  }
+}

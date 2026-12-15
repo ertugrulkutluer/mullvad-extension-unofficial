@@ -1,0 +1,54 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Mullvad Extension Unofficial</title>
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <main id="home">
+    <section aria-live="polite">
+      <h1 id="headline"></h1>
+      <p id="advice" hidden></p>
+      <ol id="route">
+        <li id="hop-tunnel"><span class="what" data-i18n="hopVpn"></span><span class="where"></span><span class="ip"></span></li>
+        <li id="hop-proxy"><span class="what" data-i18n="hopProxy"></span><span class="where"></span></li>
+        <li id="hop-exit"><span class="what" data-i18n="hopExit"></span><span class="where"></span><span class="ip"></span></li>
+      </ol>
+    </section>
+
+    <section>
+      <label class="row"><span data-i18n="allSites"></span><input type="checkbox" role="switch" id="enabled"></label>
+      <button class="place" id="pick-global"></button>
+    </section>
+
+    <section id="site" hidden>
+      <h2 id="site-host"></h2>
+      <div class="segments" role="radiogroup" aria-labelledby="site-host">
+        <label><input type="radio" name="site" value="default"><span data-i18n="siteDefault"></span></label>
+        <label><input type="radio" name="site" value="proxy"><span data-i18n="siteProxy"></span></label>
+        <label><input type="radio" name="site" value="direct"><span data-i18n="siteDirect"></span></label>
+      </div>
+      <button class="place" id="pick-site" hidden></button>
+    </section>
+
+    <section id="others" hidden>
+      <h2 data-i18n="otherRules"></h2>
+      <ul id="rules"></ul>
+    </section>
+
+    <section>
+      <label class="row"><span><span data-i18n="webrtc"></span><small data-i18n="webrtcHint"></small></span><input type="checkbox" role="switch" id="webrtc"></label>
+    </section>
+  </main>
+
+  <main id="picker" hidden>
+    <header>
+      <button id="back" data-i18n="back"></button>
+      <input type="search" id="search" data-i18n-placeholder="searchPlaceholder" data-i18n-label="searchPlaceholder">
+    </header>
+    <div id="results"></div>
+  </main>
+</body>
+</html>

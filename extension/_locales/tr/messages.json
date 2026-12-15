@@ -1,0 +1,101 @@
+{
+  "extName": {
+    "message": "Mullvad Extension Unofficial"
+  },
+  "extDescription": {
+    "message": "Tarayıcı veya tek tek siteler için Mullvad çıkış konumu seç. Mullvad VPN uygulaması gerekir. Mullvad ile bağlantılı değildir."
+  },
+  "hopVpn": {
+    "message": "Mullvad VPN uygulaması"
+  },
+  "hopProxy": {
+    "message": "Tarayıcı proxy'si"
+  },
+  "hopExit": {
+    "message": "Sitelerin gördüğü"
+  },
+  "allSites": {
+    "message": "Tüm sitelerde proxy kullan"
+  },
+  "chooseLocation": {
+    "message": "Konum seç"
+  },
+  "siteDefault": {
+    "message": "Varsayılan"
+  },
+  "siteProxy": {
+    "message": "Proxy"
+  },
+  "siteDirect": {
+    "message": "Proxy yok"
+  },
+  "otherRules": {
+    "message": "Kendi ayarı olan diğer siteler"
+  },
+  "remove": {
+    "message": "Kaldır"
+  },
+  "removeRule": {
+    "message": "$1 ayarını kaldır"
+  },
+  "webrtc": {
+    "message": "WebRTC sızıntısını engelle"
+  },
+  "webrtcHint": {
+    "message": "Görüntülü görüşme çalışmazsa kapat"
+  },
+  "back": {
+    "message": "Geri"
+  },
+  "searchPlaceholder": {
+    "message": "Ülke, şehir veya sunucu"
+  },
+  "loading": {
+    "message": "Konumlar yükleniyor…"
+  },
+  "listFailed": {
+    "message": "Konumlar yüklenemedi. Bağlantını kontrol et, geri dönüp tekrar dene."
+  },
+  "noMatches": {
+    "message": "Eşleşen konum yok."
+  },
+  "serverCount": {
+    "message": "$1 sunucu"
+  },
+  "checking": {
+    "message": "Bağlantın kontrol ediliyor…"
+  },
+  "headlineSafe": {
+    "message": "Mullvad üzerinden geziniyorsun"
+  },
+  "headlineExposed": {
+    "message": "Mullvad kullanmıyorsun"
+  },
+  "headlineBroken": {
+    "message": "İnternete ulaşılamıyor"
+  },
+  "vpnOff": {
+    "message": "Bağlı değil"
+  },
+  "noAnswer": {
+    "message": "Yanıt yok"
+  },
+  "adviceVpnOff": {
+    "message": "IP adresini gizlemek için Mullvad VPN uygulamasından bağlan."
+  },
+  "adviceConnectVpn": {
+    "message": "Proxy yalnızca Mullvad VPN uygulaması bağlıyken çalışır. Uygulamadan bağlan veya proxy'yi kapat."
+  },
+  "adviceTryAnother": {
+    "message": "Bu proxy yanıt vermiyor. Başka bir konum seç."
+  },
+  "adviceOffline": {
+    "message": "Mullvad'ın kontrol servisi yanıt vermedi. İnternet bağlantını kontrol et."
+  },
+  "adviceBlocked": {
+    "message": "Proxy ayarlarını başka bir eklenti veya kurum politikası yönetiyor, buradaki seçimin etkisi yok."
+  },
+  "headlineProxyDown": {
+    "message": "Siteler bu proxy üzerinden açılamıyor"
+  }
+}

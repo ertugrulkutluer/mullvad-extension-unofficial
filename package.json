@@ -1,0 +1,1 @@
+{ "name": "mullvad-extension-unofficial", "private": true, "type": "module", "scripts": { "test": "node --test test/pac.test.js", "test:chrome": "node test/chrome.js" } }
