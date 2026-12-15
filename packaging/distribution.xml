@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+  <title>Mullvad Extension Unofficial</title>
+  <domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="false"/>
+  <options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+  <choices-outline><line choice="helper"/></choices-outline>
+  <choice id="helper" title="Helper"><pkg-ref id="com.github.ertugrulkutluer.mullvad-unofficial"/></choice>
+  <pkg-ref id="com.github.ertugrulkutluer.mullvad-unofficial">helper.pkg</pkg-ref>
+</installer-gui-script>

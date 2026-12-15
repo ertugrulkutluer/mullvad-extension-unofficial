@@ -3,19 +3,58 @@
     "message": "Mullvad Extension Unofficial"
   },
   "extDescription": {
-    "message": "Tarayıcı veya tek tek siteler için Mullvad çıkış konumu seç. Mullvad VPN uygulaması gerekir. Mullvad ile bağlantılı değildir."
+    "message": "Mullvad VPN'i yalnızca bu tarayıcıda kullan. Bilgisayarın geri kalanı etkilenmez. Resmi değildir, Mullvad ile bağlantısı yoktur."
   },
-  "hopVpn": {
-    "message": "Mullvad VPN uygulaması"
+  "setupTitle": {
+    "message": "Bir adım kaldı"
   },
-  "hopProxy": {
-    "message": "Tarayıcı proxy'si"
+  "setupText": {
+    "message": "Tarayıcılar Mullvad bağlantısını kendileri kuramaz, bunu küçük bir yardımcı yapar. Bir kez kurarsın, açıp kapatmayı tarayıcı halleder."
+  },
+  "setupLink": {
+    "message": "Yardımcıyı indir"
+  },
+  "loginTitle": {
+    "message": "Mullvad'ı bu tarayıcıda kullan"
+  },
+  "loginText": {
+    "message": "Yalnızca bu tarayıcı kullanır. Giriş yapınca Mullvad hesabına bir cihaz eklenir. Hesap numaran kaydedilmez."
+  },
+  "accountNumber": {
+    "message": "Mullvad hesap numarası"
+  },
+  "logIn": {
+    "message": "Giriş yap ve bağlan"
+  },
+  "loggingIn": {
+    "message": "Bağlanıyor…"
+  },
+  "logOut": {
+    "message": "Çıkış yap"
+  },
+  "useMullvad": {
+    "message": "Mullvad'ı bu tarayıcıda kullan"
+  },
+  "headlineOn": {
+    "message": "Bu tarayıcı Mullvad'da"
+  },
+  "headlineOff": {
+    "message": "Mullvad kapalı"
+  },
+  "headlineConnecting": {
+    "message": "Bağlanıyor…"
+  },
+  "headlineFailed": {
+    "message": "Bağlantı yok"
+  },
+  "hopBrowser": {
+    "message": "Yalnızca bu tarayıcı"
+  },
+  "hopOthers": {
+    "message": "Diğer uygulamalar etkilenmez"
   },
   "hopExit": {
     "message": "Sitelerin gördüğü"
-  },
-  "allSites": {
-    "message": "Tüm sitelerde proxy kullan"
   },
   "chooseLocation": {
     "message": "Konum seç"
@@ -23,11 +62,11 @@
   "siteDefault": {
     "message": "Varsayılan"
   },
-  "siteProxy": {
-    "message": "Proxy"
+  "siteOther": {
+    "message": "Başka konum"
   },
   "siteDirect": {
-    "message": "Proxy yok"
+    "message": "VPN yok"
   },
   "otherRules": {
     "message": "Kendi ayarı olan diğer siteler"
@@ -42,7 +81,7 @@
     "message": "WebRTC sızıntısını engelle"
   },
   "webrtcHint": {
-    "message": "Görüntülü görüşme çalışmazsa kapat"
+    "message": "Kapalıyken görüşme siteleri gerçek IP'ni görebilir"
   },
   "back": {
     "message": "Geri"
@@ -62,40 +101,58 @@
   "serverCount": {
     "message": "$1 sunucu"
   },
-  "checking": {
-    "message": "Bağlantın kontrol ediliyor…"
-  },
-  "headlineSafe": {
-    "message": "Mullvad üzerinden geziniyorsun"
-  },
-  "headlineExposed": {
-    "message": "Mullvad kullanmıyorsun"
-  },
-  "headlineBroken": {
-    "message": "İnternete ulaşılamıyor"
-  },
-  "vpnOff": {
-    "message": "Bağlı değil"
-  },
   "noAnswer": {
     "message": "Yanıt yok"
   },
-  "adviceVpnOff": {
-    "message": "IP adresini gizlemek için Mullvad VPN uygulamasından bağlan."
+  "adviceNoTraffic": {
+    "message": "Bağlandı ama yanıt gelmiyor. Başka konum dene, Mullvad hesabında süre kaldığını da kontrol et."
   },
-  "adviceConnectVpn": {
-    "message": "Proxy yalnızca Mullvad VPN uygulaması bağlıyken çalışır. Uygulamadan bağlan veya proxy'yi kapat."
+  "adviceNotMullvad": {
+    "message": "Siteler Mullvad adresi görmüyor. Proxy ayarlarını başka bir eklenti yönetiyor olabilir."
   },
-  "adviceTryAnother": {
-    "message": "Bu proxy yanıt vermiyor. Başka bir konum seç."
+  "error_INVALID_ACCOUNT": {
+    "message": "Mullvad bu hesap numarasını tanımadı."
   },
-  "adviceOffline": {
-    "message": "Mullvad'ın kontrol servisi yanıt vermedi. İnternet bağlantını kontrol et."
+  "error_MAX_DEVICES_REACHED": {
+    "message": "Mullvad hesabındaki cihaz sınırı dolu. mullvad.net'te bir cihazı kaldırıp tekrar dene."
   },
-  "adviceBlocked": {
-    "message": "Proxy ayarlarını başka bir eklenti veya kurum politikası yönetiyor, buradaki seçimin etkisi yok."
+  "error_THROTTLED": {
+    "message": "Çok fazla deneme yapıldı. Birkaç dakika bekleyip tekrar dene."
   },
-  "headlineProxyDown": {
-    "message": "Siteler bu proxy üzerinden açılamıyor"
+  "error_API_UNREACHABLE": {
+    "message": "Mullvad'a ulaşılamadı. İnternet bağlantını kontrol et."
+  },
+  "error_TUNNEL_FAILED": {
+    "message": "Bu konum yanıt vermedi. IP'n sızmasın diye sayfalar kapalı. Başka konum seç veya Mullvad'ı kapat."
+  },
+  "error_NOT_LOGGED_IN": {
+    "message": "Oturumun kapalı. Yeniden giriş yap."
+  },
+  "error_OTHER": {
+    "message": "Bir sorun oluştu. Mullvad'ı kapatıp yeniden aç."
+  },
+  "help_mac": {
+    "message": "İnen dosyayı aç ve adımları izle. Henüz imzalı olmadığı için macOS engelleyebilir. O zaman Sistem Ayarları > Gizlilik ve Güvenlik bölümünde Yine de Aç'a bas."
+  },
+  "help_win": {
+    "message": "İnen dosyayı aç. Henüz imzalı olmadığı için Windows uyarabilir. O zaman Ek bilgi'ye, sonra Yine de çalıştır'a bas."
+  },
+  "help_linux": {
+    "message": "Bunu terminale yapıştır. Yalnızca senin kullanıcına kurulur, root gerekmez."
+  },
+  "help_other": {
+    "message": "Yardımcı bu sistemde çalışmıyor."
+  },
+  "copy": {
+    "message": "Komutu kopyala"
+  },
+  "copied": {
+    "message": "Kopyalandı"
+  },
+  "waiting": {
+    "message": "Kurulumun bitmesi bekleniyor. Sayfa kendiliğinden devam eder."
+  },
+  "pageHint": {
+    "message": "Hazırsın. Bundan sonra araç çubuğundaki eklenti simgesini kullan."
   }
 }

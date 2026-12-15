@@ -7,19 +7,42 @@
   <script type="module" src="popup.js"></script>
 </head>
 <body>
-  <main id="home">
-    <section aria-live="polite">
-      <h1 id="headline"></h1>
-      <p id="advice" hidden></p>
-      <ol id="route">
-        <li id="hop-tunnel"><span class="what" data-i18n="hopVpn"></span><span class="where"></span><span class="ip"></span></li>
-        <li id="hop-proxy"><span class="what" data-i18n="hopProxy"></span><span class="where"></span></li>
-        <li id="hop-exit"><span class="what" data-i18n="hopExit"></span><span class="where"></span><span class="ip"></span></li>
-      </ol>
-    </section>
-
+  <main id="setup" hidden>
     <section>
-      <label class="row"><span data-i18n="allSites"></span><input type="checkbox" role="switch" id="enabled"></label>
+      <h1 data-i18n="setupTitle"></h1>
+      <p data-i18n="setupText"></p>
+      <a class="primary" id="download" target="_blank" data-i18n="setupLink"></a>
+      <div id="linux" hidden>
+        <code id="command"></code>
+        <button class="primary" id="copy" data-i18n="copy"></button>
+      </div>
+      <p id="download-help"></p>
+      <p id="waiting" role="status" hidden data-i18n="waiting"></p>
+    </section>
+  </main>
+
+  <main id="login" hidden>
+    <section>
+      <h1 data-i18n="loginTitle"></h1>
+      <p data-i18n="loginText"></p>
+      <form id="login-form">
+        <label for="account" data-i18n="accountNumber"></label>
+        <input id="account" type="password" inputmode="numeric" autocomplete="off" required>
+        <p class="warning" id="login-error" role="alert" hidden></p>
+        <button class="primary" id="login-button" data-i18n="logIn"></button>
+      </form>
+    </section>
+  </main>
+
+  <main id="home" hidden>
+    <section id="page-hint" hidden><p data-i18n="pageHint"></p></section>
+    <section>
+      <label class="row"><h1 id="headline" aria-live="polite"></h1><input type="checkbox" role="switch" id="on" data-i18n-label="useMullvad"></label>
+      <p class="warning" id="advice" role="status" hidden></p>
+      <ol id="route">
+        <li><span class="what" data-i18n="hopBrowser"></span><span class="where" data-i18n="hopOthers"></span></li>
+        <li><span class="what" data-i18n="hopExit"></span><span class="where" id="exit-place"></span><span class="ip" id="exit-ip"></span></li>
+      </ol>
       <button class="place" id="pick-global"></button>
     </section>
 
@@ -27,7 +50,7 @@
       <h2 id="site-host"></h2>
       <div class="segments" role="radiogroup" aria-labelledby="site-host">
         <label><input type="radio" name="site" value="default"><span data-i18n="siteDefault"></span></label>
-        <label><input type="radio" name="site" value="proxy"><span data-i18n="siteProxy"></span></label>
+        <label><input type="radio" name="site" value="other"><span data-i18n="siteOther"></span></label>
         <label><input type="radio" name="site" value="direct"><span data-i18n="siteDirect"></span></label>
       </div>
       <button class="place" id="pick-site" hidden></button>
@@ -40,12 +63,13 @@
 
     <section>
       <label class="row"><span><span data-i18n="webrtc"></span><small data-i18n="webrtcHint"></small></span><input type="checkbox" role="switch" id="webrtc"></label>
+      <button class="quiet" id="logout" data-i18n="logOut"></button>
     </section>
   </main>
 
   <main id="picker" hidden>
     <header>
-      <button id="back" data-i18n="back"></button>
+      <button class="quiet" id="back" data-i18n="back"></button>
       <input type="search" id="search" data-i18n-placeholder="searchPlaceholder" data-i18n-label="searchPlaceholder">
     </header>
     <div id="results"></div>

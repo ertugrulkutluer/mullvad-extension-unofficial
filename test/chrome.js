@@ -1,41 +1,55 @@
-// Loads the extension in a throwaway Chrome profile and routes real requests through a fake SOCKS5 server.
+// Loads the extension in a throwaway Chrome profile, with the real helper and a fake Mullvad. Needs Go.
 // Usage: node test/chrome.js [screenshot-folder]     CHROME=/path/to/chrome to override.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import net from 'node:net';
+import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const windows = process.platform === 'win32';
+if (windows && !process.env.CI) throw new Error('On Windows this replaces the registered helper, so it only runs in CI.');
+const CHROME = process.env.CHROME ?? {
+  darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  linux: 'google-chrome',
+  win32: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+}[process.platform];
+const exe = windows ? '.exe' : '';
 const shots = process.argv[2];
 const extension = fileURLToPath(new URL('../extension', import.meta.url));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Answers every plain-HTTP request with its own label and the name Chrome asked for.
-const fakeProxy = (label) => new Promise((resolve) => {
-  const server = net.createServer((s) => {
-    s.on('error', () => {});
-    s.once('data', () => {
-      s.write(Buffer.from([5, 0]));
-      s.once('data', (d) => {
-        const isName = d[3] === 3;
-        const host = isName ? d.subarray(5, 5 + d[4]).toString() : 'ip';
-        const port = d.readUInt16BE(d.length - 2);
-        if (port !== 80) { s.end(Buffer.from([5, 5, 0, 1, 0, 0, 0, 0, 0, 0])); return; }
-        s.write(Buffer.from([5, 0, 0, 1, 0, 0, 0, 0, 0, 0]));
-        s.once('data', () => {
-          const body = `${label}:${host}`;
-          s.end(`HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n${body}`);
-        });
-      });
-    });
-  });
-  server.listen(0, '127.0.0.1', () => resolve({ port: server.address().port, close: () => server.close() }));
-});
-
 const profile = mkdtempSync(path.join(tmpdir(), 'mullvad-unofficial-'));
+
+// The fake Mullvad, and a helper built to use it. The helper's device file goes in the profile too.
+const helperDir = fileURLToPath(new URL('../helper', import.meta.url));
+const go = (...args) => execFileSync('go', args, { cwd: helperDir, env: { ...process.env, GOPROXY: 'https://proxy.golang.org,direct' }, stdio: 'inherit' });
+go('build', '-o', path.join(profile, `fake${exe}`), './internal/fake/cmd');
+const fakeProcess = spawn(path.join(profile, `fake${exe}`), { stdio: ['pipe', 'pipe', 'inherit'] });
+const fake = JSON.parse(await new Promise((r) => fakeProcess.stdout.once('data', r)));
+go('build', '-ldflags', `-X main.apiURL=${fake.api}`, '-o', path.join(profile, `helper${exe}`), '.');
+const wrapper = path.join(profile, windows ? 'run-helper.bat' : 'run-helper');
+writeFileSync(wrapper, windows
+  ? `@echo off\r\nset AppData=${profile}\r\n"${profile}\\helper.exe" %*\r\n`
+  : `#!/bin/sh\nHOME='${profile}' XDG_CONFIG_HOME= exec '${profile}/helper' "$@"\n`, { mode: 0o755 });
+const extensionId = [...createHash('sha256').update(Buffer.from(JSON.parse(readFileSync(path.join(extension, 'manifest.json'))).key, 'base64')).digest('hex').slice(0, 32)].map((c) => String.fromCharCode(97 + parseInt(c, 16))).join('');
+const hosts = path.join(profile, 'NativeMessagingHosts');
+const hostName = 'com.github.ertugrulkutluer.mullvad_unofficial';
+const installHelper = () => {
+  mkdirSync(hosts, { recursive: true });
+  writeFileSync(path.join(hosts, `${hostName}.json`), JSON.stringify({ name: hostName, description: 'test', path: wrapper, type: 'stdio', allowed_origins: [`chrome-extension://${extensionId}/`] }));
+  if (windows) execFileSync('reg', ['add', `HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\${hostName}`, '/ve', '/t', 'REG_SZ', '/d', path.join(hosts, `${hostName}.json`), '/f']);
+};
+const helperPids = () => {
+  try {
+    const list = windows
+      ? execFileSync('powershell', ['-NoProfile', '-Command', '(Get-Process helper -ErrorAction SilentlyContinue).Id'])
+      : execFileSync('pgrep', ['-f', `^${profile}/helper`]);
+    return list.toString().split(/\s+/).filter(Boolean);
+  } catch { return []; }
+};
+
 const chrome = spawn(CHROME, ['--headless=new', `--user-data-dir=${profile}`, '--no-first-run', '--remote-debugging-pipe',
   '--enable-unsafe-extension-debugging', '--lang=en', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
 const exited = new Promise((r) => chrome.once('exit', (code, signal) => {
@@ -99,81 +113,112 @@ async function visit(url) {
   return text;
 }
 
-const [a, b] = await Promise.all([fakeProxy('A'), fakeProxy('B')]);
 let failed = false;
 try {
   const { id } = await send('Extensions.loadUnpacked', { path: extension });
+  assert.equal(id, extensionId, 'the manifest key gives the ID the helper allows');
   const url = `chrome-extension://${id}/popup.html`;
   const stubs = `chrome.tabs.query = async () => [{ url: 'http://www.shop.test/page' }];
-    window.fakeNet = { tunnel: { mullvad_exit_ip: true, city: 'Stockholm', country: 'Sweden', ip: '203.0.113.7' }, exit: { mullvad_exit_ip: true, city: 'Zurich', country: 'Switzerland', ip: '198.51.100.24' } };
     const realFetch = window.fetch;
-    window.fetch = (u, o) => { const h = new URL(u, location).hostname;
-      const hit = h === 'ipv4.am.i.mullvad.net' ? 'tunnel' : h === 'am.i.mullvad.net' ? 'exit' : null;
-      if (!hit) return realFetch(u, o);
-      return fakeNet[hit] ? Promise.resolve(Response.json(fakeNet[hit])) : Promise.reject(new TypeError('down')); };`;
+    window.fetch = (u, o) => new URL(u, location).hostname === 'am.i.mullvad.net'
+      ? Promise.resolve(Response.json({ mullvad_exit_ip: true, city: 'Frankfurt', country: 'Germany', ip: '198.51.100.24' })) : realFetch(u, o);`;
+  const visible = (x) => `document.getElementById('${x}').checkVisibility()`;
+  const headline = (x) => `document.getElementById('headline').textContent === '${x}'`;
+  const proxyLevel = `chrome.proxy.settings.get({}).then(r => r.levelOfControl)`;
+  const webrtc = `chrome.privacy.network.webRTCIPHandlingPolicy.get({}).then(r => r.value)`;
+
   const popup = await open(url, stubs);
-  await popup.until(`document.getElementById('headline').textContent.startsWith("You're browsing")`);
-  console.log('ok  popup loads, relay list came from the real API:', await popup.run(`chrome.storage.local.get('relays').then(r => r.relays.list.length)`), 'servers');
-  assert.equal(await popup.run(`chrome.privacy.network.webRTCIPHandlingPolicy.get({}).then(r => r.value)`), 'disable_non_proxied_udp');
-  assert.equal(await popup.run(`chrome.proxy.settings.get({}).then(r => r.levelOfControl)`), 'controllable_by_this_extension');
-  console.log('ok  WebRTC protection on, proxy untouched by default');
+  await popup.until(visible('setup'));
+  const { targetInfos: opened } = await send('Target.getTargets');
+  assert.ok(opened.some((x) => x.url === url && x.targetId !== popup.targetId), 'a page opens after installing');
+  if (process.platform === 'linux') assert.match(await popup.run(`document.getElementById('command').textContent`), /install-linux\.sh \| sh$/);
+  else assert.match(await popup.run(`document.getElementById('download').href`), windows ? /v[\d.]+\/mullvad-helper-windows\.exe$/ : /v[\d.]+\/mullvad-helper-mac\.pkg$/);
+  await popup.shot('setup');
+  installHelper();
+  await popup.until(visible('login'));
+  console.log('ok  a page opens after installing, offers the helper, and moves on once it is there');
+  assert.equal(await popup.run(proxyLevel), 'controllable_by_this_extension');
+  await popup.shot('login');
+  const count = await popup.run(`import('./relays.js').then(m => m.getRelays()).then(l => l.length)`);
+  assert.ok(count > 100);
+  console.log('ok  login shown, proxy untouched, real location list parsed:', count, 'servers');
 
-  await popup.run(`document.getElementById('enabled').click()`);
-  await popup.until(`document.querySelectorAll('#results button').length > 20`);
-  await popup.shot('picker');
-  await popup.run(`(() => { const s = document.getElementById('search'); s.value = 'zur'; s.oninput(); })()`);
-  assert.match(await popup.run(`document.getElementById('results').innerText`), /Zurich/);
-  await popup.run(`document.getElementById('back').click()`);
-  assert.equal(await popup.run(`document.getElementById('enabled').checked`), false);
-  console.log('ok  picker lists and filters real locations, going back leaves the proxy off');
+  // Real format, fake servers. Tokyo's WireGuard port is dead, so it needs the TCP fallback.
+  const server = (name, code, city, country, udpPort) => ({ name, code, city, country, relay: { ip: '127.0.0.1', pubkey: fake.pubkey, udpPort, tcpPort: fake.tcpPort }, socks: `${name}.relays.test:1080` });
+  await popup.run(`chrome.storage.local.set({ relayList: { at: Date.now(), list: ${JSON.stringify([
+    server('de-fra-wg-001', 'de-fra', 'Frankfurt', 'Germany', fake.udpPort),
+    server('jp-tyo-wg-001', 'jp-tyo', 'Tokyo', 'Japan', 9),
+    { ...server('xx-ded-wg-001', 'us-nyc', 'New York', 'USA', 9), relay: { ip: '127.0.0.1', pubkey: fake.pubkey, udpPort: 9, tcpPort: 1 } },
+  ])} } })`);
+  const logIn = (account) => popup.run(`document.getElementById('account').value = '${account}'; document.getElementById('login-form').requestSubmit()`);
+  await logIn('1111111111111111');
+  await popup.until(visible('login-error'));
+  assert.match(await popup.run(`document.getElementById('login-error').textContent`), /doesn't recognize/);
+  await logIn('1234 5678 9012 3456');
+  await popup.until(headline('This browser is on Mullvad'));
+  assert.doesNotMatch(await popup.run(`chrome.storage.local.get().then(JSON.stringify)`), /1234 ?5678/);
+  console.log('ok  wrong number explained, right number connects, number not stored');
 
-  // Swap in fake servers: city A has one, city B has a dead one plus a live one.
-  await popup.run(`chrome.storage.local.set({ relays: { at: Date.now(), list: [
-    { name: 'ch-zrh-wg-001', ip: '127.0.0.1', port: ${a.port}, code: 'ch-zrh', city: 'Zurich', country: 'Switzerland' },
-    { name: 'jp-tyo-wg-001', ip: '127.0.0.1', port: 1, code: 'jp-tyo', city: 'Tokyo', country: 'Japan' },
-    { name: 'jp-tyo-wg-002', ip: '127.0.0.1', port: ${b.port}, code: 'jp-tyo', city: 'Tokyo', country: 'Japan' },
-  ] } })`);
+  assert.equal(await visit('http://anything.test/'), 'tunnel:anything.test');
+  assert.equal(await popup.run(webrtc), 'disable_non_proxied_udp');
+  console.log('ok  pages and DNS go through the tunnel, WebRTC protected');
+  // node is not the browser, so it must still reach the fake API directly: the system is untouched.
+  assert.equal((await fetch(fake.api)).status, 401);
+
   const pick = async (city) => {
-    await popup.until(`document.querySelectorAll('#results button').length === 2`);
+    await popup.until(`document.querySelectorAll('#results button').length === 3`);
     await popup.run(`[...document.querySelectorAll('#results button')].find(b => b.textContent.includes('${city}')).click()`);
-    await sleep(400);
+    await popup.until(visible('home'));
   };
-  await popup.run(`document.getElementById('enabled').click()`);
-  await pick('Zurich');
-  assert.equal(await visit('http://anything.test/'), 'A:anything.test');
-  console.log('ok  all sites go through the proxy, and the proxy resolves the name');
-
-  await popup.run(`document.querySelector('input[value=proxy]').click()`);
-  await sleep(300);
-  await popup.run(`document.getElementById('pick-site').click()`);
+  const settle = () => popup.run(`chrome.runtime.sendMessage({ type: 'state' })`);
+  await popup.run(`document.querySelector('input[value=other]').click()`);
   await pick('Tokyo');
-  assert.equal(await visit('http://www.shop.test/'), 'B:www.shop.test');
-  assert.equal(await visit('http://anything.test/'), 'A:anything.test');
-  console.log('ok  one site uses its own location, and a dead server fails over');
+  await settle();
+  assert.equal(await visit('http://www.shop.test/'), 'site-proxy:www.shop.test');
+  assert.equal(await visit('http://anything.test/'), 'tunnel:anything.test');
+  await sleep(300);
   await popup.shot('home');
-  await popup.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
-  await popup.shot('home-dark');
+  console.log('ok  one site uses its own location');
 
   await popup.run(`document.querySelector('input[value=direct]').click()`);
-  await sleep(400);
-  assert.doesNotMatch(await visit('http://www.shop.test/'), /^[AB]:/);
-  console.log('ok  "No proxy" takes the site off the proxy');
+  await settle();
+  assert.doesNotMatch(await visit('http://www.shop.test/'), /^(tunnel|site-proxy):/);
+  console.log('ok  "No VPN" takes the site out of the tunnel');
 
-  a.close();
+  await popup.run(`document.getElementById('pick-global').click()`);
+  await pick('Tokyo');
+  await popup.until(headline('This browser is on Mullvad'));
+  assert.equal(await visit('http://anything.test/'), 'tunnel:anything.test');
+  console.log('ok  falls back to TCP when WireGuard is blocked');
+
+  process.kill(Number(helperPids()[0]), 'SIGKILL');
+  await sleep(300);
+  for (let i = 0; i < 50 && (await settle()).connected !== true; i++) await sleep(200);
+  assert.equal(await visit('http://anything.test/'), 'tunnel:anything.test');
+  console.log('ok  reconnects after the helper crashes');
+
+  await popup.run(`document.getElementById('pick-global').click()`);
+  await pick('New York');
+  await popup.until(`document.getElementById('headline').textContent === 'Not connected'`);
   assert.doesNotMatch(await visit('http://example.com/'), /documentation examples/);
-  console.log('ok  with the proxy down, a real site does not load directly');
+  await popup.shot('failed');
+  console.log('ok  with the tunnel down, a real site does not load directly');
 
-  await popup.run(`fakeNet.tunnel = { mullvad_exit_ip: false, city: 'Anytown', country: 'Nowhere', ip: '192.0.2.1' }; fakeNet.exit = null; document.getElementById('webrtc').click()`);
-  await popup.until(`!document.getElementById('advice').hidden`);
-  assert.match(await popup.run(`document.getElementById('advice').textContent`), /Proxies only work while/);
-  await popup.shot('vpn-off');
-  console.log('ok  popup explains a disconnected VPN app');
-
-  await popup.run(`document.getElementById('enabled').click()`);
-  await sleep(400);
+  await popup.run(`document.getElementById('on').click()`);
+  await popup.until(headline('Mullvad is off'));
+  await settle();
   assert.match(await visit('http://example.com/'), /documentation examples/);
-  assert.notEqual(await popup.run(`chrome.privacy.network.webRTCIPHandlingPolicy.get({}).then(r => r.value)`), 'disable_non_proxied_udp');
-  console.log('ok  switching off restores normal browsing and WebRTC');
+  assert.equal(await popup.run(proxyLevel), 'controllable_by_this_extension');
+  assert.notEqual(await popup.run(webrtc), 'disable_non_proxied_udp');
+  await sleep(1500);
+  assert.deepEqual(helperPids(), []);
+  console.log('ok  off restores normal browsing and stops the helper');
+
+  await popup.run(`document.getElementById('logout').click()`);
+  await popup.until(visible('login'));
+  assert.ok(!existsSync(path.join(profile, { darwin: 'Library/Application Support', linux: '.config', win32: '' }[process.platform], 'Mullvad Extension Unofficial/device.json')));
+  console.log('ok  logging out deletes the key');
+
 
   // The real toolbar click, with no stubs, to prove activeTab reveals the current site.
   await send('Target.createTarget', { url: 'http://example.com/' });
@@ -184,10 +229,10 @@ try {
     await send('Extensions.triggerAction', { id, targetId });
     await sleep(1500);
     const { targetInfos } = await send('Target.getTargets');
-    const real = targetInfos.find((x) => x.url === url && x.targetId !== popup.targetId);
+    const real = targetInfos.find((x) => x.url === url && x.targetId !== popup.targetId && !opened.some((o) => o.targetId === x.targetId));
     const { sessionId } = await send('Target.attachToTarget', { targetId: real.targetId, flatten: true });
-    const r = await send('Runtime.evaluate', { expression: `document.getElementById('site-host').textContent`, returnByValue: true }, sessionId);
-    console.log(r.result.value === 'example.com' ? 'ok ' : '??  ', 'toolbar click sees the current site:', JSON.stringify(r.result.value));
+    const r = await send('Runtime.evaluate', { expression: `chrome.tabs.query({ active: true, currentWindow: true }).then(([t]) => t.url)`, awaitPromise: true, returnByValue: true }, sessionId);
+    console.log(/^https?:..example.com.$/.test(r.result.value) ? 'ok ' : '??  ', 'toolbar click sees the current site:', JSON.stringify(r.result.value));
   } catch (e) { console.log('--  toolbar click not testable here:', e.message); }
   assert.deepEqual(problems, []);
   console.log('ok  no uncaught errors');
@@ -197,6 +242,7 @@ try {
 } finally {
   chrome.kill();
   await exited;
+  fakeProcess.kill();
   rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   process.exit(failed ? 1 : 0);
 }

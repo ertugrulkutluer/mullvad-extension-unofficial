@@ -1,64 +1,90 @@
 # Mullvad Extension Unofficial
 
-An unofficial Chrome extension for people who use Mullvad VPN. Mullvad's own browser extension is Firefox only.
+Use Mullvad VPN in one browser only. The rest of your computer keeps its normal connection.
+For Chrome, Brave, Edge and other Chromium browsers on macOS, Windows and Linux. You don't need the Mullvad app.
 Not affiliated with or endorsed by Mullvad VPN AB.
 
-- Shows whether the browser goes through Mullvad, and which address sites see.
-- Sends the browser through another Mullvad location, on top of the VPN.
-- Sets a location, or no proxy, for a single site and its subdomains.
-- Blocks WebRTC from bypassing the proxy.
+- One switch turns Mullvad on for the browser.
+- Pick a country, city or server. Give a single site another location, or no VPN.
+- If the connection drops, pages stop loading instead of showing your real IP.
+- Blocks WebRTC leaks, and sends DNS through the tunnel.
 
-English and Turkish. No build step and no dependencies.
-
-## What it can't do
-
-It does not replace the Mullvad VPN app. Chrome extensions can't create a VPN tunnel, and Mullvad's SOCKS5 proxies
-only answer from inside one. Keep the app connected. Only Chrome's traffic uses the chosen location.
-
-"No proxy" means the site skips the browser proxy. It still goes through the VPN app.
+English and Turkish.
 
 ## Install
 
-1. Open `chrome://extensions` and turn on Developer mode.
-2. Click "Load unpacked" and choose the `extension` folder.
+You need a Mullvad account.
 
-For Incognito, open the extension's details and turn on "Allow in Incognito".
+1. Download `extension.zip` from [Releases](https://github.com/ertugrulkutluer/mullvad-extension-unofficial/releases) and unzip it to a folder you'll keep.
+2. Open `chrome://extensions` or `brave://extensions`, turn on Developer mode, click "Load unpacked" and choose that folder.
+3. A page opens. Download the helper there and open it. On Linux, paste the command into a terminal.
+4. Enter your Mullvad account number.
+
+The helper isn't signed yet, so macOS and Windows warn about it. The page says how to continue.
+On Linux, browsers installed through Snap or Flatpak usually can't start the helper. Use the browser's own package.
+
+## How it works
+
+Browser extensions can't open a VPN connection, and Mullvad's proxies only answer from inside one. So a small helper
+does it. The browser starts it when you turn Mullvad on and stops it when you turn it off or quit. It runs WireGuard
+inside its own process and gives the browser a local proxy. It needs no administrator rights and changes no system
+network settings. If WireGuard is blocked on your network, it tries Mullvad's TCP mode on port 443.
+
+While Mullvad is on, other programs on your computer could also use that local proxy if they look for it.
+Local network addresses and `api.mullvad.net` always skip the tunnel.
+
+## Uninstall
+
+Log out in the extension and remove it from the browser. Then run the helper with `uninstall`:
+
+```bash
+"$HOME/Library/Application Support/Mullvad Extension Unofficial/helper" uninstall
+```
+
+```bash
+"$HOME/.config/Mullvad Extension Unofficial/helper" uninstall
+```
+
+```bat
+"%AppData%\Mullvad Extension Unofficial\helper.exe" uninstall
+```
+
+These are for macOS, Linux and Windows, in that order. To free the device slot on your account too, remove the device on mullvad.net.
 
 ## Privacy
 
-No analytics and no server of its own. It contacts only:
-
-- `api.mullvad.net` for the location list, at most every 12 hours
-- `am.i.mullvad.net` and `ipv4.am.i.mullvad.net` when the popup opens or a setting changes
-
-Settings, including the sites you set rules for, stay in Chrome's local storage.
-
-If every server chosen for a location is down, pages fail to load. They never fall back to a direct connection.
-Local network addresses, `api.mullvad.net` and `ipv4.am.i.mullvad.net` always skip the proxy.
-
-Full text: [privacy policy](PRIVACY.md).
+No analytics and no server of its own. See the [privacy policy](PRIVACY.md).
 
 ## Permissions
 
 | Permission | Why |
 | --- | --- |
-| `proxy` | Route the browser or single sites |
+| `nativeMessaging` | Talk to the helper |
+| `proxy` | Send the browser through the tunnel |
 | `privacy` | WebRTC protection |
 | `storage` | Save settings |
+| `alarms` | Reconnect after a drop |
 | `activeTab` | Read the current site's address when you open the popup |
-| The three Mullvad hosts above | Location list and connection check |
+| `api.mullvad.net`, `am.i.mullvad.net` | Location list and connection check |
 
-## Test
+## Build and test
+
+`./build.sh` makes every download in `dist/`. It needs macOS, Go and Node.
 
 ```bash
 npm test
 ```
 
 ```bash
+(cd helper && go test ./...)
+```
+
+```bash
 npm run test:chrome
 ```
 
-The second one starts a throwaway Chrome profile and a fake local SOCKS5 server. It needs internet access.
+The last one runs the extension and helper in a throwaway Chrome profile against a fake Mullvad.
+GitHub Actions runs all of this on macOS, Windows and Linux, except the Chrome test on macOS.
 
 ## License
 

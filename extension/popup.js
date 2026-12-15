@@ -1,4 +1,4 @@
-import { checkConnection, getRelays, loadSettings, makeLocation, proxyBlocked, refreshServers, saveSettings } from './core.js';
+import { getRelays, makeLocation } from './relays.js';
 import { ruleHost } from './pac.js';
 
 const $ = (id) => document.getElementById(id);
@@ -6,16 +6,17 @@ const t = (key, ...subs) => chrome.i18n.getMessage(key, subs);
 const lang = chrome.i18n.getUILanguage();
 const regions = new Intl.DisplayNames([lang], { type: 'region' });
 
-let settings;
+let state; // What the background last reported.
 let siteHost = null;
 let onPick = null;
-let checkId = 0;
+let busy = 0;
 
 const countryName = (code, fallback) => {
   try { return regions.of(code.slice(0, 2).toUpperCase()); } catch { return fallback; }
 };
 const placeName = (loc) => `${loc.city}, ${countryName(loc.code, loc.country)}${loc.name ? ` (${loc.name})` : ''}`;
-const siteRule = () => settings.rules.find((r) => r.host === siteHost);
+const siteRule = () => state.config.rules.find((r) => r.host === siteHost);
+const errorText = (code) => t(`error_${code}`) || t('error_OTHER');
 
 function el(tag, text, props = {}) {
   return Object.assign(document.createElement(tag), { textContent: text, ...props });
@@ -24,28 +25,39 @@ function el(tag, text, props = {}) {
 // ---- Home ----
 
 function render() {
-  $('enabled').checked = Boolean(settings.enabled && settings.location);
-  $('webrtc').checked = settings.webrtc;
-  $('pick-global').textContent = settings.location ? placeName(settings.location) : t('chooseLocation');
+  const { helper, loggedIn, config, error, connected } = state;
+  $('setup').hidden = helper;
+  $('login').hidden = !helper || loggedIn;
+  $('home').hidden = !helper || !loggedIn || !$('picker').hidden;
+  if (!helper || !loggedIn) return;
 
-  $('site').hidden = !siteHost;
+  $('on').checked = config.on;
+  $('webrtc').checked = config.webrtc;
+  $('pick-global').textContent = config.location ? placeName(config.location) : t('chooseLocation');
+  $('headline').textContent = !config.on ? t('headlineOff')
+    : connected ? t('headlineOn') : error ? t('headlineFailed') : t('headlineConnecting');
+  $('advice').hidden = !error;
+  if (error) $('advice').textContent = errorText(error);
+  $('route').hidden = !config.on || !connected;
+
+  $('site').hidden = !siteHost || !config.on;
   if (siteHost) {
     const rule = siteRule();
-    const mode = !rule ? 'default' : rule.location ? 'proxy' : 'direct';
+    const mode = !rule ? 'default' : rule.location ? 'other' : 'direct';
     $('site-host').textContent = siteHost;
     document.querySelector(`input[name=site][value=${mode}]`).checked = true;
-    $('pick-site').hidden = mode !== 'proxy';
+    $('pick-site').hidden = mode !== 'other';
     if (rule?.location) $('pick-site').textContent = placeName(rule.location);
   }
 
-  const others = settings.rules.filter((r) => r.host !== siteHost);
-  $('others').hidden = !others.length;
+  const others = config.rules.filter((r) => r.host !== siteHost);
+  $('others').hidden = !others.length || !config.on;
   $('rules').replaceChildren(...others.map((rule) => {
     const li = el('li', '');
     const label = el('span', rule.host);
     label.append(el('small', rule.location ? placeName(rule.location) : t('siteDirect')));
     const remove = el('button', t('remove'), {
-      onclick: () => update({ rules: settings.rules.filter((r) => r !== rule) }),
+      onclick: () => update({ rules: state.config.rules.filter((r) => r !== rule) }),
     });
     remove.setAttribute('aria-label', t('removeRule', rule.host));
     li.append(label, remove);
@@ -54,54 +66,42 @@ function render() {
 }
 
 async function update(change) {
-  Object.assign(settings, change);
+  const mine = ++busy;
+  // Show the choice at once. The background's answer replaces it.
+  const reconnects = 'on' in change || 'location' in change;
+  state = { ...state, config: { ...state.config, ...change }, error: null, connected: state.connected && !reconnects };
   render();
-  await saveSettings(settings);
-  await showConnection();
+  const next = await chrome.runtime.sendMessage({ type: 'set', update: change });
+  if (mine !== busy) return; // A newer change is on its way.
+  state = next.failed ? { ...state, error: next.failed } : next;
+  render();
+  showExit();
 }
 
-function setHop(id, on, where, ip = '') {
-  const hop = $(id);
-  hop.classList.toggle('off', !on);
-  hop.querySelector('.where').textContent = where;
-  if (hop.querySelector('.ip')) hop.querySelector('.ip').textContent = ip;
-}
-
-async function showConnection() {
-  const id = ++checkId;
-  const proxied = settings.enabled && settings.location;
-  const needsProxy = proxied || settings.rules.some((r) => r.location);
-  const where = (r) => [r.city, r.country].filter(Boolean).join(', ');
-
-  $('headline').textContent = t('checking');
-  $('advice').hidden = true;
-  $('hop-proxy').hidden = !proxied;
-  if (proxied) setHop('hop-proxy', false, placeName(settings.location));
-  setHop('hop-tunnel', false, '…');
-  setHop('hop-exit', false, '…');
-
-  const [{ tunnel, exit }, blocked] = await Promise.all([checkConnection(), proxyBlocked()]);
-  if (id !== checkId) return; // A newer check has started.
-
-  const vpn = Boolean(tunnel?.mullvad_exit_ip);
-  const safe = Boolean(exit?.mullvad_exit_ip);
-  setHop('hop-tunnel', vpn, vpn ? where(tunnel) : tunnel ? t('vpnOff') : t('noAnswer'), vpn ? tunnel.ip : '');
-  if (proxied) setHop('hop-proxy', safe && !blocked, placeName(settings.location));
-  setHop('hop-exit', safe, exit ? where(exit) : t('noAnswer'), exit?.ip);
-
-  $('headline').textContent = safe ? t('headlineSafe') : exit ? t('headlineExposed') : t(tunnel ? 'headlineProxyDown' : 'headlineBroken');
-  const advice = blocked && needsProxy ? t('adviceBlocked')
-    : needsProxy && tunnel && !vpn ? t('adviceConnectVpn')
-    : !exit && vpn && proxied ? t('adviceTryAnother')
-    : !exit && !tunnel ? t('adviceOffline')
-    : exit && !safe ? t('adviceVpnOff')
-    : '';
-  $('advice').textContent = advice;
-  $('advice').hidden = !advice;
+/** Asks Mullvad which address it sees, through the tunnel. */
+async function showExit() {
+  if (!state.connected) return;
+  const mine = busy;
+  $('exit-place').textContent = '…';
+  $('exit-ip').textContent = '';
+  let exit = null;
+  try {
+    const res = await fetch('https://am.i.mullvad.net/json', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+    exit = await res.json();
+  } catch { /* Handled as no answer. */ }
+  if (mine !== busy) return;
+  const ok = exit?.mullvad_exit_ip === true;
+  $('exit-place').textContent = exit ? [exit.city, exit.country].filter(Boolean).join(', ') : t('noAnswer');
+  $('exit-ip').textContent = exit?.ip ?? '';
+  $('advice').hidden = ok;
+  if (!ok) {
+    $('headline').textContent = t('headlineFailed');
+    $('advice').textContent = t(exit ? 'adviceNotMullvad' : 'adviceNoTraffic');
+  }
 }
 
 function setSiteRule(location) {
-  const rules = settings.rules.filter((r) => r.host !== siteHost);
+  const rules = state.config.rules.filter((r) => r.host !== siteHost);
   if (location !== undefined) rules.push({ host: siteHost, location });
   return update({ rules });
 }
@@ -129,7 +129,7 @@ function closePicker() {
   onPick = null;
   $('picker').hidden = true;
   $('home').hidden = false;
-  render(); // Undo a switch or segment the user flipped before going back.
+  render(); // Undo a segment the user flipped before going back.
 }
 
 function choose(choice) {
@@ -170,6 +170,37 @@ function renderResults() {
   $('results').replaceChildren(...(nodes.length ? nodes : [el('p', t('noMatches'))]));
 }
 
+// ---- Helper download ----
+
+async function prepareSetup() {
+  const { version } = chrome.runtime.getManifest();
+  const base = `https://github.com/ertugrulkutluer/mullvad-extension-unofficial/releases/download/v${version}`;
+  const { os } = await chrome.runtime.getPlatformInfo();
+  const file = { mac: 'mullvad-helper-mac.pkg', win: 'mullvad-helper-windows.exe' }[os];
+  $('download').hidden = !file;
+  $('linux').hidden = os !== 'linux';
+  if (file) $('download').href = `${base}/${file}`;
+  $('command').textContent = `curl -fsSL ${base}/install-linux.sh | sh`;
+  $('download-help').textContent = t(`help_${os}`) || t('help_other');
+  const started = () => { $('waiting').hidden = false; };
+  $('download').onclick = started;
+  $('copy').onclick = async () => {
+    await navigator.clipboard.writeText($('command').textContent);
+    $('copy').textContent = t('copied');
+    started();
+  };
+}
+
+/** Moves on by itself once the helper is installed. */
+async function waitForHelper() {
+  while (!state.helper) {
+    await new Promise((r) => setTimeout(r, 1500));
+    state = await chrome.runtime.sendMessage({ type: 'state' });
+  }
+  render();
+  if (!state.loggedIn) $('account').focus();
+}
+
 // ---- Wiring ----
 
 document.documentElement.lang = lang;
@@ -177,28 +208,57 @@ for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = 
 for (const node of document.querySelectorAll('[data-i18n-placeholder]')) node.placeholder = t(node.dataset.i18nPlaceholder);
 for (const node of document.querySelectorAll('[data-i18n-label]')) node.setAttribute('aria-label', t(node.dataset.i18nLabel));
 
-const pickGlobal = () => openPicker((location) => update({ location, enabled: true }));
-$('pick-global').onclick = pickGlobal;
-$('pick-site').onclick = () => openPicker(setSiteRule);
-$('enabled').onchange = (e) => {
-  if (e.target.checked && !settings.location) pickGlobal();
-  else update({ enabled: e.target.checked });
-};
+$('on').onchange = (e) => update({ on: e.target.checked });
 $('webrtc').onchange = (e) => update({ webrtc: e.target.checked });
+$('pick-global').onclick = () => openPicker((location) => update({ location, on: true }));
+$('pick-site').onclick = () => openPicker(setSiteRule);
 for (const radio of document.querySelectorAll('input[name=site]')) {
   radio.onchange = () => {
     if (radio.value === 'default') setSiteRule(undefined);
     else if (radio.value === 'direct') setSiteRule(null);
-    else if (settings.location) setSiteRule(settings.location);
     else openPicker(setSiteRule);
   };
 }
 $('back').onclick = closePicker;
 $('search').oninput = renderResults;
 
-await refreshServers().catch(() => {});
-settings = await loadSettings();
+$('login-form').onsubmit = async (e) => {
+  e.preventDefault();
+  $('login-error').hidden = true;
+  $('login-button').disabled = true;
+  $('login-button').textContent = t('loggingIn');
+  const next = await chrome.runtime.sendMessage({ type: 'login', account: $('account').value });
+  $('login-button').disabled = false;
+  $('login-button').textContent = t('logIn');
+  if (next.failed) {
+    $('login-error').textContent = errorText(next.failed);
+    $('login-error').hidden = false;
+    return;
+  }
+  $('account').value = '';
+  state = next;
+  render();
+  showExit();
+};
+$('logout').onclick = async () => {
+  const next = await chrome.runtime.sendMessage({ type: 'logout' });
+  if (!next.failed) state = next;
+  render();
+};
+
+await prepareSetup();
+const inTab = Boolean(await chrome.tabs.getCurrent());
+document.documentElement.classList.toggle('page', inTab);
+$('page-hint').hidden = !inTab;
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 siteHost = tab?.url ? ruleHost(tab.url) : null;
-render();
-showConnection();
+state = await chrome.runtime.sendMessage({ type: 'peek' });
+if (state) render();
+const opened = busy;
+const settled = await chrome.runtime.sendMessage({ type: 'state' });
+if (opened === busy) {
+  state = settled;
+  render();
+  showExit();
+  if (!state.helper) waitForHelper();
+}

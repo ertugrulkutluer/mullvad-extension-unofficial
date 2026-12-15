@@ -19,7 +19,12 @@ section + section { border-top: 1px solid var(--line); }
 h1 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 650; text-wrap: balance; }
 h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 small { display: block; color: var(--muted); font-size: 12px; }
-#advice { margin: 6px 0 0; color: var(--warn); }
+.warning { margin: 6px 0 0; color: var(--warn); }
+section > p:not(.warning) { margin: 6px 0 14px; }
+form label { display: block; margin-bottom: 4px; }
+#account { width: 100%; padding: 9px 12px; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; }
+.primary { display: block; width: 100%; margin-top: 12px; padding: 10px 12px; text-align: center; text-decoration: none; font-weight: 600; background: var(--accent); color: var(--on-accent); border: 0; border-radius: 8px; cursor: pointer; }
+.primary:disabled { opacity: .6; cursor: default; }
 
 /* The route: each hop is a stop on one tunnel. */
 #route { list-style: none; margin: 14px 0 0; padding: 0; }
@@ -52,7 +57,7 @@ input[role="switch"]:checked::after { translate: 16px; }
 #rules { list-style: none; margin: 0; padding: 0; max-height: 120px; overflow-y: auto; }
 #rules li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; }
 #rules li > span { min-width: 0; overflow-wrap: anywhere; }
-#rules button, #back { flex: none; padding: 5px 8px; background: none; border: 0; border-radius: 6px; color: var(--accent); cursor: pointer; }
+#rules button, .quiet { flex: none; padding: 5px 8px; background: none; border: 0; border-radius: 6px; color: var(--accent); cursor: pointer; }
 
 #picker { height: 480px; display: flex; flex-direction: column; }
 #picker header { display: flex; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); }
@@ -64,3 +69,12 @@ input[role="switch"]:checked::after { translate: 16px; }
 #results button:hover, #results button:focus-visible { background: var(--raised); }
 #results button small { align-self: center; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+#logout { margin: 10px 0 0 -8px; }
+#route + .place { margin-top: 14px; }
+#command { display: block; padding: 10px 12px; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; font: 12px/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
+section > #download-help { margin: 12px 0 0; color: var(--muted); }
+#waiting { color: var(--accent); }
+#page-hint p { margin: 0; }
+
+/* The same page in a tab, opened after installing. */
+.page body { width: auto; max-width: 420px; margin: 12vh auto 0; }

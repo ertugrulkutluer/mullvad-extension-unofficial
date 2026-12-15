@@ -6,16 +6,17 @@ const IPV4 = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)
 export function parseRelays(raw) {
   if (!Array.isArray(raw)) throw new Error('Unexpected relay list');
   return raw
-    .filter((r) => r?.online !== false && IPV4.test(r?.ipv4_address) &&
-      Number.isInteger(r.port) && r.port > 0 && r.port < 65536 &&
-      /^[a-z]{2}-[a-z0-9]+$/.test(r.location?.code) && typeof r.hostname === 'string')
+    .filter((r) => r?.active === true && IPV4.test(r.ipv4_addr_in) &&
+      /^[A-Za-z0-9+/]{43}=$/.test(r.pubkey) &&
+      /^[a-z0-9-]+\.relays\.mullvad\.net$/.test(r.socks_name) && Number.isInteger(r.socks_port) &&
+      /^[a-z]{2}$/.test(r.country_code) && /^[a-z0-9]+$/.test(r.city_code) && typeof r.hostname === 'string')
     .map((r) => ({
-      name: r.hostname.split('.')[0].replace('-socks5', ''),
-      ip: r.ipv4_address,
-      port: r.port,
-      code: r.location.code,
-      city: String(r.location.city),
-      country: String(r.location.country),
+      name: r.hostname,
+      code: `${r.country_code}-${r.city_code}`,
+      city: String(r.city_name),
+      country: String(r.country_name),
+      relay: { ip: r.ipv4_addr_in, pubkey: r.pubkey, udpPort: 51820, tcpPort: 443 },
+      socks: `${r.socks_name}:${r.socks_port}`, // Only reachable inside the tunnel.
     }));
 }
 
@@ -45,32 +46,31 @@ function findProxy(url, host, config) {
         /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host))) {
     return 'DIRECT';
   }
-  if (config.alwaysDirect.indexOf(host) !== -1) return 'DIRECT';
+  // The location list must load while the tunnel is down.
+  if (host === 'api.mullvad.net') return 'DIRECT';
   // The exit check reports what ordinary sites see, even if mullvad.net has its own rule.
-  if (host === 'am.i.mullvad.net') return config.fallback;
+  if (host === 'am.i.mullvad.net') return config.main;
 
   // Rules are sorted longest first, so the most specific one wins.
   for (let i = 0; i < config.rules.length; i++) {
     const rule = config.rules[i];
     if (host === rule.host || host.slice(-rule.host.length - 1) === '.' + rule.host) return rule.route;
   }
-  return config.fallback;
+  return config.main;
 }
 
-// No trailing DIRECT: if every proxy is down the request fails instead of leaking.
-const route = (servers) => servers.map((s) => `SOCKS5 ${s.ip}:${s.port}`).join('; ');
+// Port 1 refuses connections. Used until the tunnel is up, so pages fail instead of leaking.
+// For the same reason there is never a DIRECT to fall back to.
+const route = (port) => `SOCKS5 127.0.0.1:${port ?? 1}`;
 
-/** Returns a PAC script, or null when nothing needs proxying. */
-export function buildPac({ enabled, location, rules }) {
-  const proxyAll = enabled && location;
-  if (!proxyAll && !rules.some((r) => r.location)) return null;
+/** `ports` comes from the helper: [all sites, then one per rule that has a location]. */
+export function buildPac(rules, ports = []) {
+  const [main, ...sites] = ports;
   const config = {
-    // The relay list must load, and the tunnel must be checkable, when a proxy is down.
-    alwaysDirect: ['api.mullvad.net', 'ipv4.am.i.mullvad.net'],
-    rules: [...rules]
-      .sort((a, b) => b.host.length - a.host.length)
-      .map((r) => ({ host: r.host, route: r.location ? route(r.location.servers) : 'DIRECT' })),
-    fallback: proxyAll ? route(location.servers) : 'DIRECT',
+    main: route(main),
+    rules: rules
+      .map((r) => ({ host: r.host, route: r.location ? route(sites.shift()) : 'DIRECT' }))
+      .sort((a, b) => b.host.length - a.host.length),
   };
   return `const findProxy = ${findProxy.toString()};
 const config = ${JSON.stringify(config)};

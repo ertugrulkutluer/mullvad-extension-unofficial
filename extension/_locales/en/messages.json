@@ -3,19 +3,58 @@
     "message": "Mullvad Extension Unofficial"
   },
   "extDescription": {
-    "message": "Pick a Mullvad exit location for the browser or for single sites. Needs the Mullvad VPN app. Not affiliated with Mullvad."
+    "message": "Use Mullvad VPN in this browser only. The rest of your computer stays as it is. Unofficial, not affiliated with Mullvad."
   },
-  "hopVpn": {
-    "message": "Mullvad VPN app"
+  "setupTitle": {
+    "message": "One more step"
   },
-  "hopProxy": {
-    "message": "Browser proxy"
+  "setupText": {
+    "message": "Browsers can't open a Mullvad connection themselves, so a small helper does it. You install it once. The browser starts and stops it for you."
+  },
+  "setupLink": {
+    "message": "Download the helper"
+  },
+  "loginTitle": {
+    "message": "Use Mullvad in this browser"
+  },
+  "loginText": {
+    "message": "Only this browser will use it. Logging in adds one device to your Mullvad account. Your account number is not saved."
+  },
+  "accountNumber": {
+    "message": "Mullvad account number"
+  },
+  "logIn": {
+    "message": "Log in and connect"
+  },
+  "loggingIn": {
+    "message": "Connecting…"
+  },
+  "logOut": {
+    "message": "Log out"
+  },
+  "useMullvad": {
+    "message": "Use Mullvad in this browser"
+  },
+  "headlineOn": {
+    "message": "This browser is on Mullvad"
+  },
+  "headlineOff": {
+    "message": "Mullvad is off"
+  },
+  "headlineConnecting": {
+    "message": "Connecting…"
+  },
+  "headlineFailed": {
+    "message": "Not connected"
+  },
+  "hopBrowser": {
+    "message": "Only this browser"
+  },
+  "hopOthers": {
+    "message": "Other apps are not affected"
   },
   "hopExit": {
     "message": "Sites see"
-  },
-  "allSites": {
-    "message": "Use a proxy for all sites"
   },
   "chooseLocation": {
     "message": "Choose a location"
@@ -23,11 +62,11 @@
   "siteDefault": {
     "message": "Default"
   },
-  "siteProxy": {
-    "message": "Proxy"
+  "siteOther": {
+    "message": "Other place"
   },
   "siteDirect": {
-    "message": "No proxy"
+    "message": "No VPN"
   },
   "otherRules": {
     "message": "Other sites with their own setting"
@@ -42,7 +81,7 @@
     "message": "Block WebRTC leaks"
   },
   "webrtcHint": {
-    "message": "Turn off if video calls fail"
+    "message": "Off, video call sites can see your real IP"
   },
   "back": {
     "message": "Back"
@@ -62,40 +101,58 @@
   "serverCount": {
     "message": "$1 servers"
   },
-  "checking": {
-    "message": "Checking your connection…"
-  },
-  "headlineSafe": {
-    "message": "You're browsing through Mullvad"
-  },
-  "headlineExposed": {
-    "message": "You're not using Mullvad"
-  },
-  "headlineBroken": {
-    "message": "Can't reach the internet"
-  },
-  "vpnOff": {
-    "message": "Not connected"
-  },
   "noAnswer": {
     "message": "No answer"
   },
-  "adviceVpnOff": {
-    "message": "Connect in the Mullvad VPN app to hide your IP address."
+  "adviceNoTraffic": {
+    "message": "Connected, but nothing comes back. Try another location, and check that your Mullvad account has time left."
   },
-  "adviceConnectVpn": {
-    "message": "Proxies only work while the Mullvad VPN app is connected. Connect it, or turn the proxy off."
+  "adviceNotMullvad": {
+    "message": "Sites don't see a Mullvad address. Another extension may control the proxy settings."
   },
-  "adviceTryAnother": {
-    "message": "This proxy isn't answering. Choose another location."
+  "error_INVALID_ACCOUNT": {
+    "message": "Mullvad doesn't recognize that account number."
   },
-  "adviceOffline": {
-    "message": "Mullvad's check didn't answer. Check your internet connection."
+  "error_MAX_DEVICES_REACHED": {
+    "message": "Your Mullvad account already has the maximum number of devices. Remove one on mullvad.net, then try again."
   },
-  "adviceBlocked": {
-    "message": "Another extension or a policy controls the proxy settings, so your choice here has no effect."
+  "error_THROTTLED": {
+    "message": "Too many attempts. Wait a few minutes, then try again."
   },
-  "headlineProxyDown": {
-    "message": "Sites can't load through this proxy"
+  "error_API_UNREACHABLE": {
+    "message": "Couldn't reach Mullvad. Check your internet connection."
+  },
+  "error_TUNNEL_FAILED": {
+    "message": "This location didn't answer. Pages stay blocked so your IP doesn't leak. Choose another location, or turn Mullvad off."
+  },
+  "error_NOT_LOGGED_IN": {
+    "message": "You're logged out. Log in again."
+  },
+  "error_OTHER": {
+    "message": "Something went wrong. Turn Mullvad off and on again."
+  },
+  "help_mac": {
+    "message": "Open the downloaded file and follow the steps. It isn't signed yet, so macOS may block it. If so, go to System Settings, Privacy & Security, and click Open Anyway."
+  },
+  "help_win": {
+    "message": "Open the downloaded file. It isn't signed yet, so Windows may warn you. If so, click More info, then Run anyway."
+  },
+  "help_linux": {
+    "message": "Paste this into a terminal. It installs for your user only and doesn't need root."
+  },
+  "help_other": {
+    "message": "The helper isn't available for this system."
+  },
+  "copy": {
+    "message": "Copy command"
+  },
+  "copied": {
+    "message": "Copied"
+  },
+  "waiting": {
+    "message": "Waiting for the install to finish. This page moves on by itself."
+  },
+  "pageHint": {
+    "message": "You're set. From now on, use the extension's icon in the toolbar."
   }
 }

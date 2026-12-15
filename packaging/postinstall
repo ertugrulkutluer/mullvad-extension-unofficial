@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs as the user: distribution.xml only allows installing into the home folder.
+exec "$(dirname "$0")/helper" install --quiet

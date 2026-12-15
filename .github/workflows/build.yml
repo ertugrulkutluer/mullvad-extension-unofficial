@@ -1,0 +1,67 @@
+name: Build and test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: helper/go.mod, cache-dependency-path: helper/go.sum }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: ./build.sh
+      - run: npm test
+      - run: go test ./...
+        working-directory: helper
+      - name: Install the package
+        run: |
+          mkdir -p "$HOME/Library/Application Support/Google/Chrome"
+          installer -pkg dist/mullvad-helper-mac.pkg -target CurrentUserHomeDirectory
+          node test/installed.js
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist }
+
+  linux:
+    needs: build
+    runs-on: ubuntu-latest
+    steps: &steps
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: helper/go.mod, cache-dependency-path: helper/go.sum }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - run: go test ./...
+        working-directory: helper
+      - name: Install (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p ~/.config/google-chrome
+          python3 -m http.server 8123 --directory dist &
+          sleep 1
+          sed -E 's#^base=.*#base=http://127.0.0.1:8123#' dist/install-linux.sh | sh
+          node test/installed.js
+      - name: Install (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/mullvad-helper-windows.exe -ArgumentList 'install','--quiet' -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode) { exit 1 }
+          node test/installed.js
+          if ($LASTEXITCODE) { exit 1 }
+          $p = Start-Process dist/mullvad-helper-windows.exe -ArgumentList 'uninstall','--quiet' -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -or (Test-Path "$env:AppData\Mullvad Extension Unofficial")) { exit 1 }
+      - name: Test in Chrome
+        run: node test/chrome.js
+        timeout-minutes: 8
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    steps: *steps
