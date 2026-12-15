@@ -13,9 +13,11 @@ import (
 
 const hostName = "com.github.ertugrulkutluer.mullvad_unofficial"
 
-// Extensions allowed to start the helper. The ID follows from "key" in extension/manifest.json.
-// The Chrome Web Store assigns its own ID, which has to be added here before publishing there.
-var extensionIDs = []string{"pniicljmliicejbhenooedeincpfkbgl"}
+// Extensions allowed to start the helper.
+var extensionIDs = []string{
+	"ecfpdcfpmifbmamondbcelmehhcklmng", // Chrome Web Store.
+	"pniicljmliicejbhenooedeincpfkbgl", // Loaded from a folder. Follows from "key" in extension/manifest.json.
+}
 
 func appDir() (string, error) {
 	dir, err := os.UserConfigDir()

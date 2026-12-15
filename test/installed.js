@@ -12,6 +12,7 @@ const file = {
   win32: () => execFileSync('reg', ['query', `HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\${name}`, '/ve']).toString().match(/REG_SZ\s+(.+?)\r?\n/)[1],
 }[process.platform]();
 const manifest = JSON.parse(readFileSync(file));
+for (const id of ['ecfpdcfpmifbmamondbcelmehhcklmng', 'pniicljmliicejbhenooedeincpfkbgl']) assert.ok(manifest.allowed_origins.includes(`chrome-extension://${id}/`), id);
 const host = spawn(manifest.path, [manifest.allowed_origins[0]], { stdio: ['pipe', 'pipe', 'inherit'] });
 const message = Buffer.from(JSON.stringify({ id: 1, cmd: 'status' }));
 const size = Buffer.alloc(4);
