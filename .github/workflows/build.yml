@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  build:
+  mac:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,7 +27,6 @@ jobs:
         with: { name: dist, path: dist }
 
   linux:
-    needs: build
     runs-on: ubuntu-latest
     steps: &steps
       - uses: actions/checkout@v4
@@ -35,8 +34,15 @@ jobs:
         with: { go-version-file: helper/go.mod, cache-dependency-path: helper/go.sum }
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - uses: actions/download-artifact@v4
-        with: { name: dist, path: dist }
+      - name: Build the same file build.sh makes
+        shell: bash
+        working-directory: helper
+        env: { CGO_ENABLED: 0 }
+        run: |
+          name=${{ runner.os == 'Windows' && 'windows.exe' || 'linux-x86_64' }}
+          go build -trimpath -ldflags "-s -w" -o ../dist/mullvad-helper-$name .
+          cp ../packaging/install-linux.sh ../dist/
+          sha256sum ../dist/*
       - run: go test ./...
         working-directory: helper
       - name: Install (Linux)
@@ -62,6 +68,5 @@ jobs:
         timeout-minutes: 8
 
   windows:
-    needs: build
     runs-on: windows-latest
     steps: *steps
