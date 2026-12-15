@@ -66,6 +66,8 @@ jobs:
       - name: Test in Chrome
         run: node test/chrome.js
         timeout-minutes: 8
+      - uses: actions/upload-artifact@v4
+        with: { name: "tested-${{ runner.os }}", path: dist/mullvad-helper-* }
 
   windows:
     runs-on: windows-latest
