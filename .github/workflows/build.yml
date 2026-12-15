@@ -40,7 +40,7 @@ jobs:
         env: { CGO_ENABLED: 0 }
         run: |
           name=${{ runner.os == 'Windows' && 'windows.exe' || 'linux-x86_64' }}
-          go build -trimpath -ldflags "-s -w" -o ../dist/mullvad-helper-$name .
+          go build -trimpath -buildvcs=false -ldflags "-s -w" -o ../dist/mullvad-helper-$name .
           cp ../packaging/install-linux.sh ../dist/
           sha256sum ../dist/*
       - run: go test ./...

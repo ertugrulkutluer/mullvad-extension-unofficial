@@ -9,7 +9,7 @@ dist="$PWD/dist"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-build() { (cd helper && GOOS=$1 GOARCH=$2 go build -trimpath -ldflags "-s -w" -o "$3" .); }
+build() { (cd helper && GOOS=$1 GOARCH=$2 go build -trimpath -buildvcs=false -ldflags "-s -w" -o "$3" .); }
 build windows amd64 "$dist/mullvad-helper-windows.exe"
 build linux amd64 "$dist/mullvad-helper-linux-x86_64"
 build linux arm64 "$dist/mullvad-helper-linux-aarch64"
