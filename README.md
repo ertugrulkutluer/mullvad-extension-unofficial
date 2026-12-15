@@ -1,15 +1,27 @@
-# Mullvad Extension Unofficial
+# Mullvad Extension Unofficial: Mullvad VPN for Chrome and Brave
 
-Use Mullvad VPN in one browser only. The rest of your computer keeps its normal connection.
-For Chrome, Brave, Edge and other Chromium browsers on macOS, Windows and Linux. You don't need the Mullvad app.
-Not affiliated with or endorsed by Mullvad VPN AB.
+Use Mullvad VPN in your browser only, while the rest of your computer keeps its normal connection.
+A free, open source extension for Chrome, Brave, Edge and other Chromium browsers on macOS, Windows and Linux.
+You need a Mullvad account, but not the Mullvad app.
 
-- One switch turns Mullvad on for the browser.
-- Pick a country, city or server. Give a single site another location, or no VPN.
-- If the connection drops, pages stop loading instead of showing your real IP.
-- Blocks WebRTC leaks, and sends DNS through the tunnel.
+**[Download](https://github.com/ertugrulkutluer/mullvad-extension-unofficial/releases/latest)** · [Website](https://ertugrulkutluer.github.io/mullvad-extension-unofficial/) · [Türkçe](https://ertugrulkutluer.github.io/mullvad-extension-unofficial/tr/)
 
-English and Turkish.
+This is an independent project. It is not made, endorsed or supported by Mullvad VPN AB.
+
+<p>
+  <img src="docs/images/home.png" width="270" alt="Extension popup: this browser is on Mullvad, other apps are not affected, and one site uses Tokyo">
+  <img src="docs/images/picker.png" width="270" alt="List of Mullvad countries and cities to choose from">
+</p>
+
+## What it does
+
+- **VPN for the browser only.** One switch turns Mullvad on for this browser. Games, calls and other apps stay on your normal connection.
+- **Any Mullvad location.** Pick a country, city or server.
+- **Settings per site.** Give one site another location, or no VPN.
+- **Kill switch.** If the connection drops, pages stop loading instead of showing your real IP.
+- **Leak protection.** Blocks WebRTC leaks and sends DNS through the tunnel.
+
+The extension is in English and Turkish.
 
 ## Install
 
@@ -50,6 +62,31 @@ Log out in the extension and remove it from the browser. Then run the helper wit
 ```
 
 These are for macOS, Linux and Windows, in that order. To free the device slot on your account too, remove the device on mullvad.net.
+
+## Questions
+
+### Is there an official Mullvad extension for Chrome?
+
+No. [Mullvad's own browser extension](https://mullvad.net/en/help/mullvad-browser-extension) works in Firefox-based browsers only.
+It also needs the Mullvad app to be connected for its proxies to work.
+
+### How is this different from split tunneling in the Mullvad app?
+
+It is the other way round. [The app's split tunneling](https://mullvad.net/en/help/split-tunneling-with-the-mullvad-app) puts the whole computer on the VPN
+and lets you leave some apps out. This puts only the browser on the VPN, which is often called inverse split tunneling.
+
+### Why does it need a helper program?
+
+Chrome doesn't let extensions open a WireGuard connection, and Mullvad has no servers a browser can use directly.
+
+### Does it use one of my Mullvad devices?
+
+Yes, one per computer. Browsers on the same computer share it. Mullvad allows five.
+
+### How do I check a download?
+
+Compare its SHA-256 checksum with the one listed next to the file on the [release page](https://github.com/ertugrulkutluer/mullvad-extension-unofficial/releases/latest).
+You can also build everything yourself.
 
 ## Privacy
 

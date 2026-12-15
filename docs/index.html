@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mullvad VPN for Chrome and Brave, browser only (unofficial extension)</title>
+<meta name="description" content="Free, open source extension that puts only Chrome, Brave or Edge on Mullvad VPN. The rest of your computer keeps its normal connection. No Mullvad app needed.">
+<link rel="canonical" href="https://ertugrulkutluer.github.io/mullvad-extension-unofficial/">
+<link rel="alternate" hreflang="en" href="https://ertugrulkutluer.github.io/mullvad-extension-unofficial/">
+<link rel="alternate" hreflang="tr" href="https://ertugrulkutluer.github.io/mullvad-extension-unofficial/tr/">
+<link rel="alternate" hreflang="x-default" href="https://ertugrulkutluer.github.io/mullvad-extension-unofficial/">
+<link rel="icon" href="images/icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Mullvad VPN for Chrome and Brave, browser only (unofficial extension)">
+<meta property="og:description" content="Free, open source extension that puts only Chrome, Brave or Edge on Mullvad VPN. The rest of your computer keeps its normal connection. No Mullvad app needed.">
+<meta property="og:url" content="https://ertugrulkutluer.github.io/mullvad-extension-unofficial/">
+<meta property="og:image" content="https://ertugrulkutluer.github.io/mullvad-extension-unofficial/images/social.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Mullvad Extension Unofficial", "description": "Free, open source extension that puts only Chrome, Brave or Edge on Mullvad VPN. The rest of your computer keeps its normal connection. No Mullvad app needed.", "url": "https://ertugrulkutluer.github.io/mullvad-extension-unofficial/", "inLanguage": "en", "applicationCategory": "BrowserApplication", "operatingSystem": "macOS, Windows, Linux", "softwareVersion": "0.3.0", "downloadUrl": "https://github.com/ertugrulkutluer/mullvad-extension-unofficial/releases/latest", "license": "https://opensource.org/license/mit", "image": "https://ertugrulkutluer.github.io/mullvad-extension-unofficial/images/social.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a href="https://github.com/ertugrulkutluer/mullvad-extension-unofficial">Mullvad Extension Unofficial</a><nav><a href="tr/" hreflang="tr" lang="tr">Türkçe</a></nav></header>
+<main>
+<div class="hero"><div>
+<h1>Mullvad VPN in your browser, not your whole computer</h1>
+<p>A free, open source extension for Chrome, Brave, Edge and other Chromium browsers. Turn Mullvad on for the browser, and games, calls and everything else stay on your normal connection.</p>
+<a class="button" href="https://github.com/ertugrulkutluer/mullvad-extension-unofficial/releases/latest">Download</a>
+<p class="note">For macOS, Windows and Linux. You need a Mullvad account, but not the Mullvad app.</p>
+</div><img src="images/home.png" width="680" height="910" alt="Extension popup: this browser is on Mullvad, other apps are not affected, and one site uses Tokyo"></div>
+<section class="pair"><img src="images/picker.png" width="680" height="960" alt="List of Mullvad countries and cities" loading=lazy><div><h2>A location for the browser, another for one site</h2><p>Pick any Mullvad country, city or server. If one site needs a different country, or works better without a VPN, set that for the site alone.</p></div></section>
+<section class="pair"><img src="images/failed.png" width="680" height="744" alt="Popup explaining that pages are blocked because the location didn&#x27;t answer" loading=lazy><div><h2>If the connection drops, pages stay closed</h2><p>Your real IP isn&#x27;t shown while it reconnects. WebRTC leaks are blocked, and DNS goes through the tunnel.</p></div></section>
+<section id="install"><h2>Install</h2><ol><li>Download <code>extension.zip</code> from the <a href="https://github.com/ertugrulkutluer/mullvad-extension-unofficial/releases/latest">latest release</a> and unzip it to a folder you'll keep.</li><li>Open <code>chrome://extensions</code> or <code>brave://extensions</code>, turn on Developer mode, click “Load unpacked” and choose that folder.</li><li>A page opens. Download the helper there and open it. On Linux, paste the command into a terminal.</li><li>Enter your Mullvad account number. It goes to Mullvad to register this computer, and isn't saved.</li></ol><p class="note">The helper isn&#x27;t signed yet, so macOS and Windows warn about it. The page says how to continue.</p></section>
+<section><h2>Questions</h2><h3>Is there an official Mullvad extension for Chrome?</h3><p>No. <a href="https://mullvad.net/en/help/mullvad-browser-extension">Mullvad's own extension</a> works in Firefox-based browsers only. It also needs the Mullvad app to be connected for its proxies to work.</p><h3>How is this different from split tunneling in the Mullvad app?</h3><p>It is the other way round. <a href="https://mullvad.net/en/help/split-tunneling-with-the-mullvad-app">The app's split tunneling</a> puts the whole computer on the VPN and lets you leave some apps out. This puts only the browser on the VPN, which is often called inverse split tunneling.</p><h3>Why does it need a helper program?</h3><p>Chrome doesn't let extensions open a WireGuard connection, and Mullvad has no servers a browser can use directly. The browser starts and stops the helper for you.</p><h3>Does it use one of my Mullvad devices?</h3><p>Yes, one per computer. Browsers on the same computer share it. Mullvad allows five.</p><h3>Who can see my browsing?</h3><p>The developer can't: there is no analytics and no server in between. Your traffic goes from your computer to Mullvad. Read the <a href="https://github.com/ertugrulkutluer/mullvad-extension-unofficial/blob/main/PRIVACY.md">privacy policy</a> or the <a href="https://github.com/ertugrulkutluer/mullvad-extension-unofficial">source code</a>.</p></section>
+</main>
+<footer><p class="note">An independent project, not made, endorsed or supported by Mullvad VPN AB.</p></footer>
+</body>
+</html>

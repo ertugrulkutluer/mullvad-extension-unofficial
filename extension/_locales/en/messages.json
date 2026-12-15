@@ -154,5 +154,8 @@
   },
   "pageHint": {
     "message": "You're set. From now on, use the extension's icon in the toolbar."
+  },
+  "serverCountOne": {
+    "message": "1 server"
   }
 }

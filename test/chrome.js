@@ -91,6 +91,10 @@ async function open(url, before) {
     },
     async shot(name) {
       if (!shots) return;
+      await page.cdp('Emulation.setScrollbarsHidden', { hidden: true });
+      // The test runs in a tab. Show it the way the toolbar popup looks.
+      await page.run(`document.documentElement.classList.remove('page'); document.getElementById('page-hint').hidden = true`);
+      await page.cdp('Emulation.setDeviceMetricsOverride', { width: 340, height: 100, deviceScaleFactor: 2, mobile: false });
       const height = await page.run('document.body.scrollHeight');
       await page.cdp('Emulation.setDeviceMetricsOverride', { width: 340, height, deviceScaleFactor: 2, mobile: false });
       const { data } = await page.cdp('Page.captureScreenshot');
@@ -143,6 +147,7 @@ try {
   assert.ok(count > 100);
   console.log('ok  login shown, proxy untouched, real location list parsed:', count, 'servers');
 
+  const realList = JSON.stringify(await popup.run(`chrome.storage.local.get('relayList')`));
   // Real format, fake servers. Tokyo's WireGuard port is dead, so it needs the TCP fallback.
   const server = (name, code, city, country, udpPort) => ({ name, code, city, country, relay: { ip: '127.0.0.1', pubkey: fake.pubkey, udpPort, tcpPort: fake.tcpPort }, socks: `${name}.relays.test:1080` });
   await popup.run(`chrome.storage.local.set({ relayList: { at: Date.now(), list: ${JSON.stringify([
@@ -178,6 +183,16 @@ try {
   assert.equal(await visit('http://anything.test/'), 'tunnel:anything.test');
   await sleep(300);
   await popup.shot('home');
+  if (shots) {
+    const fakeList = JSON.stringify(await popup.run(`chrome.storage.local.get('relayList')`));
+    await popup.run(`chrome.storage.local.set(${realList})`);
+    await popup.run(`document.getElementById('pick-global').click()`);
+    await popup.until(`document.querySelectorAll('#results button').length > 20`);
+    await popup.run(`document.getElementById('search').blur(); document.getElementById('results').scrollTop = 1250`);
+    await popup.shot('picker');
+    await popup.run(`document.getElementById('back').click()`);
+    await popup.run(`chrome.storage.local.set(${fakeList})`);
+  }
   console.log('ok  one site uses its own location');
 
   await popup.run(`document.querySelector('input[value=direct]').click()`);

@@ -154,5 +154,8 @@
   },
   "pageHint": {
     "message": "Hazırsın. Bundan sonra araç çubuğundaki eklenti simgesini kullan."
+  },
+  "serverCountOne": {
+    "message": "1 sunucu"
   }
 }

@@ -159,7 +159,7 @@ function renderResults() {
   for (const city of sorted) {
     if ([city.city, city.country, city.englishCountry].some((s) => fold(s).includes(query))) {
       const button = el('button', city.city, { onclick: () => choose({ code: city.code }) });
-      button.append(el('small', t('serverCount', String(city.servers.length))));
+      button.append(el('small', city.servers.length === 1 ? t('serverCountOne') : t('serverCount', String(city.servers.length))));
       add(city, button);
     }
     if (query.length < 2) continue;
