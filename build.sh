@@ -13,7 +13,7 @@ build() { (cd helper && GOOS=$1 GOARCH=$2 go build -trimpath -buildvcs=false -ld
 build windows amd64 "$dist/mullvad-helper-windows.exe"
 build linux amd64 "$dist/mullvad-helper-linux-x86_64"
 build linux arm64 "$dist/mullvad-helper-linux-aarch64"
-sed "s#@BASE@#https://github.com/ertugrulkutluer/mullvad-extension-unofficial/releases/download/v$version#" packaging/install-linux.sh > dist/install-linux.sh
+sed "s#@BASE@#https://github.com/ertugrulkutluer/mullvad-extension-unofficial/releases/latest/download#" packaging/install-linux.sh > dist/install-linux.sh
 
 mkdir "$work/scripts"
 build darwin amd64 "$work/amd64"

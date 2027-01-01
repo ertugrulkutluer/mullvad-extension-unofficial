@@ -7,10 +7,15 @@
   <script type="module" src="popup.js"></script>
 </head>
 <body>
+  <section id="blocked" hidden>
+    <p class="warning" data-i18n="blocked"></p>
+    <button class="primary" id="turn-off" data-i18n="turnOff"></button>
+  </section>
+
   <main id="setup" hidden>
     <section>
       <h1 data-i18n="setupTitle"></h1>
-      <p data-i18n="setupText"></p>
+      <p id="setup-text"></p>
       <a class="primary" id="download" target="_blank" data-i18n="setupLink"></a>
       <div id="linux" hidden>
         <code id="command"></code>

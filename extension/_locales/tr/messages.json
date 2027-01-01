@@ -3,7 +3,7 @@
     "message": "Mullvad Extension Unofficial"
   },
   "extDescription": {
-    "message": "Mullvad VPN'i yalnızca bu tarayıcıda kullan. Bilgisayarın geri kalanı etkilenmez. Resmi değildir, Mullvad ile bağlantısı yoktur."
+    "message": "Use Mullvad VPN in this browser only. The rest of your computer stays as it is. Unofficial, not affiliated with Mullvad."
   },
   "setupTitle": {
     "message": "Bir adım kaldı"
@@ -123,7 +123,7 @@
     "message": "Mullvad'a ulaşılamadı. İnternet bağlantını kontrol et."
   },
   "error_TUNNEL_FAILED": {
-    "message": "Bu konum yanıt vermedi. IP'n sızmasın diye sayfalar kapalı. Başka konum seç veya Mullvad'ı kapat."
+    "message": "Bağlanılamadı. IP'n sızmasın diye sayfalar kapalı. Başka konum dene. Hiçbiri olmuyorsa Mullvad süren bitmiş olabilir. İstersen Mullvad'ı kapat."
   },
   "error_NOT_LOGGED_IN": {
     "message": "Oturumun kapalı. Yeniden giriş yap."
@@ -157,5 +157,14 @@
   },
   "serverCountOne": {
     "message": "1 sunucu"
+  },
+  "blocked": {
+    "message": "Mullvad açık ama bağlı değil, bu yüzden sayfalar kapalı."
+  },
+  "turnOff": {
+    "message": "Mullvad'ı kapat"
+  },
+  "setupTextOld": {
+    "message": "Bu bilgisayardaki yardımcı bu sürüm için eski. Yeniden indirip eskisinin üzerine kur."
   }
 }

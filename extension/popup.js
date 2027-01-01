@@ -26,10 +26,14 @@ function el(tag, text, props = {}) {
 
 function render() {
   const { helper, loggedIn, config, error, connected } = state;
-  $('setup').hidden = helper;
-  $('login').hidden = !helper || loggedIn;
-  $('home').hidden = !helper || !loggedIn || !$('picker').hidden;
-  if (!helper || !loggedIn) return;
+  const ready = helper === 'ok';
+  $('setup').hidden = ready;
+  $('setup-text').textContent = t(helper === 'old' ? 'setupTextOld' : 'setupText');
+  $('login').hidden = !ready || loggedIn;
+  $('home').hidden = !ready || !loggedIn || !$('picker').hidden;
+  // Without the switch on the home view, this is the only way out. Even the helper's download is blocked.
+  $('blocked').hidden = !config.on || (ready && loggedIn);
+  if (!ready || !loggedIn) return;
 
   $('on').checked = config.on;
   $('webrtc').checked = config.webrtc;
@@ -173,8 +177,7 @@ function renderResults() {
 // ---- Helper download ----
 
 async function prepareSetup() {
-  const { version } = chrome.runtime.getManifest();
-  const base = `https://github.com/ertugrulkutluer/mullvad-extension-unofficial/releases/download/v${version}`;
+  const base = `https://github.com/ertugrulkutluer/mullvad-extension-unofficial/releases/latest/download`;
   const { os } = await chrome.runtime.getPlatformInfo();
   const file = { mac: 'mullvad-helper-mac.pkg', win: 'mullvad-helper-windows.exe' }[os];
   $('download').hidden = !file;
@@ -193,11 +196,11 @@ async function prepareSetup() {
 
 /** Moves on by itself once the helper is installed. */
 async function waitForHelper() {
-  while (!state.helper) {
+  while (state.helper !== 'ok') {
     await new Promise((r) => setTimeout(r, 1500));
     state = await chrome.runtime.sendMessage({ type: 'state' });
+    render();
   }
-  render();
   if (!state.loggedIn) $('account').focus();
 }
 
@@ -209,6 +212,7 @@ for (const node of document.querySelectorAll('[data-i18n-placeholder]')) node.pl
 for (const node of document.querySelectorAll('[data-i18n-label]')) node.setAttribute('aria-label', t(node.dataset.i18nLabel));
 
 $('on').onchange = (e) => update({ on: e.target.checked });
+$('turn-off').onclick = () => update({ on: false });
 $('webrtc').onchange = (e) => update({ webrtc: e.target.checked });
 $('pick-global').onclick = () => openPicker((location) => update({ location, on: true }));
 $('pick-site').onclick = () => openPicker(setSiteRule);
@@ -260,5 +264,5 @@ if (opened === busy) {
   state = settled;
   render();
   showExit();
-  if (!state.helper) waitForHelper();
+  if (state.helper !== 'ok') waitForHelper();
 }

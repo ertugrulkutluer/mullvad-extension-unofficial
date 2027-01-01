@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +21,7 @@ const shots = process.argv[2];
 const extension = fileURLToPath(new URL('../extension', import.meta.url));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const silent = net.createServer((s) => s.on('error', () => {})).listen(0, '127.0.0.1'); // Accepts and never answers.
 const profile = mkdtempSync(path.join(tmpdir(), 'mullvad-unofficial-'));
 
 // The fake Mullvad, and a helper built to use it. The helper's device file goes in the profile too.
@@ -36,9 +38,9 @@ writeFileSync(wrapper, windows
 const extensionId = [...createHash('sha256').update(Buffer.from(JSON.parse(readFileSync(path.join(extension, 'manifest.json'))).key, 'base64')).digest('hex').slice(0, 32)].map((c) => String.fromCharCode(97 + parseInt(c, 16))).join('');
 const hosts = path.join(profile, 'NativeMessagingHosts');
 const hostName = 'com.github.ertugrulkutluer.mullvad_unofficial';
-const installHelper = () => {
+const installHelper = (id = extensionId) => {
   mkdirSync(hosts, { recursive: true });
-  writeFileSync(path.join(hosts, `${hostName}.json`), JSON.stringify({ name: hostName, description: 'test', path: wrapper, type: 'stdio', allowed_origins: [`chrome-extension://${extensionId}/`] }));
+  writeFileSync(path.join(hosts, `${hostName}.json`), JSON.stringify({ name: hostName, description: 'test', path: wrapper, type: 'stdio', allowed_origins: [`chrome-extension://${id}/`] }));
   if (windows) execFileSync('reg', ['add', `HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\${hostName}`, '/ve', '/t', 'REG_SZ', '/d', path.join(hosts, `${hostName}.json`), '/f']);
 };
 const helperPids = () => {
@@ -136,8 +138,13 @@ try {
   const { targetInfos: opened } = await send('Target.getTargets');
   assert.ok(opened.some((x) => x.url === url && x.targetId !== popup.targetId), 'a page opens after installing');
   if (process.platform === 'linux') assert.match(await popup.run(`document.getElementById('command').textContent`), /install-linux\.sh \| sh$/);
-  else assert.match(await popup.run(`document.getElementById('download').href`), windows ? /v[\d.]+\/mullvad-helper-windows\.exe$/ : /v[\d.]+\/mullvad-helper-mac\.pkg$/);
+  else assert.match(await popup.run(`document.getElementById('download').href`), windows ? /latest\/download\/mullvad-helper-windows\.exe$/ : /latest\/download\/mullvad-helper-mac\.pkg$/);
   await popup.shot('setup');
+  // The first store users got a helper that didn't know the store's ID.
+  installHelper('a'.repeat(32));
+  await popup.until(`/too old/.test(document.getElementById('setup-text').textContent)`);
+  assert.ok(await popup.run(visible('download')));
+  console.log('ok  an old helper is recognized, and the page offers the new one');
   installHelper();
   await popup.until(visible('login'));
   console.log('ok  a page opens after installing, offers the helper, and moves on once it is there');
@@ -219,15 +226,39 @@ try {
   await popup.shot('failed');
   console.log('ok  with the tunnel down, a real site does not load directly');
 
+  // An expired account looks like this: servers that accept nothing, each taking seconds to give up.
+  await popup.run(`chrome.storage.local.get('config').then(({ config }) => {
+    const slow = { ...config.location.servers[0], relay: { ...config.location.servers[0].relay, udpPort: 9, tcpPort: ${silent.address().port} } };
+    return chrome.storage.local.set({ config: { ...config, location: { ...config.location, servers: [slow, slow, slow] } } });
+  })`);
+  await popup.run(`chrome.runtime.sendMessage({ type: 'set', update: {} }); 0`);
+  await popup.run(`chrome.runtime.sendMessage({ type: 'set', update: {} }); 0`);
+  await sleep(1000);
+  const clicked = Date.now();
   await popup.run(`document.getElementById('on').click()`);
   await popup.until(headline('Mullvad is off'));
   await settle();
+  assert.ok(Date.now() - clicked < 3000, `turning off took ${Date.now() - clicked} ms`);
+  console.log('ok  turns off at once while it is still trying to connect');
   assert.match(await visit('http://example.com/'), /documentation examples/);
   assert.equal(await popup.run(proxyLevel), 'controllable_by_this_extension');
   assert.notEqual(await popup.run(webrtc), 'disable_non_proxied_udp');
   await sleep(1500);
   assert.deepEqual(helperPids(), []);
   console.log('ok  off restores normal browsing and stops the helper');
+
+  // On, with the helper broken: the switch is out of reach, so there has to be another way to turn off.
+  installHelper('a'.repeat(32));
+  await popup.run(`chrome.runtime.sendMessage({ type: 'set', update: { on: true } }).then(() => location.reload()); 0`);
+  await popup.until(visible('turn-off'));
+  assert.doesNotMatch(await visit('http://example.com/'), /documentation examples/);
+  await popup.run(`document.getElementById('turn-off').click()`);
+  await popup.until(`!${visible('turn-off')}`);
+  await settle();
+  assert.match(await visit('http://example.com/'), /documentation examples/);
+  console.log('ok  can be turned off when the helper is broken');
+  installHelper();
+  await popup.until(visible('home'));
 
   await popup.run(`document.getElementById('logout').click()`);
   await popup.until(visible('login'));

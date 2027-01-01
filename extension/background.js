@@ -23,11 +23,10 @@ function openPort() {
   });
   p.onDisconnect.addListener(() => {
     const reason = chrome.runtime.lastError?.message ?? '';
-    const error = /not found|forbidden/i.test(reason) ? 'HELPER_MISSING' : 'HELPER_STOPPED';
     if (port !== p) return;
     port = null;
-    for (const call of waiting.values()) call.reject(new Error(error));
-    waiting.clear();
+    // "Forbidden" is a helper from before this extension's ID was known to it.
+    rejectWaiting(/not found/i.test(reason) ? 'HELPER_MISSING' : /forbidden/i.test(reason) ? 'HELPER_OLD' : 'HELPER_STOPPED');
     if (ports) lost();
   });
 }
@@ -41,10 +40,16 @@ function call(cmd, args = {}) {
   });
 }
 
+function rejectWaiting(code) {
+  for (const call of waiting.values()) call.reject(new Error(code));
+  waiting.clear();
+}
+
 function closePort() {
   const p = port;
   port = null; // First, so its onDisconnect is not taken for a crash.
   p?.disconnect();
+  rejectWaiting('CANCELLED'); // Chrome doesn't report a disconnect we asked for.
 }
 
 // ---- State ----
@@ -60,7 +65,17 @@ async function loadConfig() {
 
 // One change at a time, in order.
 let queue = Promise.resolve();
-const enqueue = (job) => (queue = queue.then(job, job));
+let queued = 0;
+function enqueue(job) {
+  queued++;
+  queue = queue.then(job, job).finally(() => { queued--; });
+  return queue;
+}
+
+/** Gives up on a connection attempt, which can take half a minute, so the user's next choice applies now. */
+function interrupt() {
+  if (connecting) closePort();
+}
 
 function lost() {
   ports = null;
@@ -110,6 +125,8 @@ async function sync() {
     ports = result.ports;
   } catch (e) {
     ports = null;
+    connecting = false;
+    if (e.message === 'CANCELLED') return; // Whatever cancelled it is next in the queue. Pages stay blocked until then.
     error = e.message;
   }
   connecting = false;
@@ -129,11 +146,12 @@ async function change(update) {
 
 async function state() {
   let loggedIn = false;
-  let helper = true;
+  let helper = 'ok';
   try {
     ({ loggedIn } = await call('status'));
   } catch (e) {
-    helper = e.message !== 'HELPER_MISSING';
+    if (e.message === 'HELPER_MISSING') helper = 'missing';
+    if (e.message === 'HELPER_OLD') helper = 'old';
   }
   const config = await loadConfig();
   if (!config.on) closePort();
@@ -144,7 +162,7 @@ const commands = {
   state,
   /** Answers without waiting its turn, so the popup has something to show during a slow connect. */
   async peek() {
-    return connecting ? { helper: true, loggedIn: true, config: await loadConfig(), error: null, connected: false } : null;
+    return connecting ? { helper: 'ok', loggedIn: true, config: await loadConfig(), error: null, connected: false } : null;
   },
   async set({ update }) {
     await change(update);
@@ -169,6 +187,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     commands.peek().then(reply);
     return true;
   }
+  if (message.type !== 'state') interrupt();
   enqueue(() => commands[message.type](message)).then(reply, (e) => reply({ failed: e.message }));
   return true; // Reply later.
 });
@@ -195,4 +214,5 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   await chrome.storage.local.remove(['settings', 'relays']); // Left over from 0.1.
   enqueue(start);
 });
-chrome.alarms.onAlarm.addListener(() => { if (!ports) enqueue(() => ports || sync()); });
+// Only when idle. Attempts can take longer than the alarm's interval and would pile up.
+chrome.alarms.onAlarm.addListener(() => { if (!ports && !queued) enqueue(sync); });

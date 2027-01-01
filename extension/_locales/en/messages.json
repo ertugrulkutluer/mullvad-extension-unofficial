@@ -123,7 +123,7 @@
     "message": "Couldn't reach Mullvad. Check your internet connection."
   },
   "error_TUNNEL_FAILED": {
-    "message": "This location didn't answer. Pages stay blocked so your IP doesn't leak. Choose another location, or turn Mullvad off."
+    "message": "No connection. Pages stay blocked so your IP doesn't leak. Try another location. If none work, your Mullvad time may have run out. You can also turn Mullvad off."
   },
   "error_NOT_LOGGED_IN": {
     "message": "You're logged out. Log in again."
@@ -157,5 +157,14 @@
   },
   "serverCountOne": {
     "message": "1 server"
+  },
+  "blocked": {
+    "message": "Mullvad is on but not connected, so pages are blocked."
+  },
+  "turnOff": {
+    "message": "Turn Mullvad off"
+  },
+  "setupTextOld": {
+    "message": "The helper on this computer is too old for this version. Download it again and install it over the old one."
   }
 }
