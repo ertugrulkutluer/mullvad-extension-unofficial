@@ -119,6 +119,8 @@ async function visit(url) {
   return text;
 }
 
+let visits = 0;
+const realSite = () => `http://example.com/?${++visits}`; // A new address each time, so the cache can't answer.
 let failed = false;
 try {
   const { id } = await send('Extensions.loadUnpacked', { path: extension });
@@ -222,7 +224,7 @@ try {
   await popup.run(`document.getElementById('pick-global').click()`);
   await pick('New York');
   await popup.until(`document.getElementById('headline').textContent === 'Not connected'`);
-  assert.doesNotMatch(await visit('http://example.com/'), /documentation examples/);
+  assert.doesNotMatch(await visit(realSite()), /documentation examples/);
   await popup.shot('failed');
   console.log('ok  with the tunnel down, a real site does not load directly');
 
@@ -243,7 +245,7 @@ try {
   await settle();
   assert.ok(Date.now() - clicked < 3000, `turning off took ${Date.now() - clicked} ms`);
   console.log('ok  turns off at once while it is still trying to connect');
-  assert.match(await visit('http://example.com/'), /documentation examples/);
+  assert.match(await visit(realSite()), /documentation examples/);
   assert.equal(await popup.run(proxyLevel), 'controllable_by_this_extension');
   assert.notEqual(await popup.run(webrtc), 'disable_non_proxied_udp');
   await sleep(1500);
@@ -254,11 +256,11 @@ try {
   installHelper('a'.repeat(32));
   await popup.run(`chrome.runtime.sendMessage({ type: 'set', update: { on: true } }).then(() => location.reload()); 0`);
   await popup.until(visible('turn-off'));
-  assert.doesNotMatch(await visit('http://example.com/'), /documentation examples/);
+  assert.doesNotMatch(await visit(realSite()), /documentation examples/);
   await popup.run(`document.getElementById('turn-off').click()`);
   await popup.until(`!${visible('turn-off')}`);
   await settle();
-  assert.match(await visit('http://example.com/'), /documentation examples/);
+  assert.match(await visit(realSite()), /documentation examples/);
   console.log('ok  can be turned off when the helper is broken');
   installHelper();
   await popup.until(visible('home'));
