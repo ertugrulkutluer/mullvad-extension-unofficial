@@ -66,6 +66,7 @@ async function loadConfig() {
 // One change at a time, in order.
 let queue = Promise.resolve();
 let queued = 0;
+let choices = 0; // The user's choices that are still waiting for their turn.
 function enqueue(job) {
   queued++;
   queue = queue.then(job, job).finally(() => { queued--; });
@@ -113,6 +114,7 @@ async function sync() {
   }
   if (!ports) await setProxy(config); // Block before connecting, so nothing leaks meanwhile.
   await chrome.alarms.create(RETRY, { periodInMinutes: 0.5 });
+  if (choices) return; // The user has already chosen something else. Don't make that wait for this.
   error = null;
   connecting = true;
   badge(config);
@@ -187,8 +189,15 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     commands.peek().then(reply);
     return true;
   }
-  if (message.type !== 'state') interrupt();
-  enqueue(() => commands[message.type](message)).then(reply, (e) => reply({ failed: e.message }));
+  const choice = message.type !== 'state';
+  if (choice) {
+    choices++;
+    interrupt();
+  }
+  enqueue(() => {
+    if (choice) choices--;
+    return commands[message.type](message);
+  }).then(reply, (e) => reply({ failed: e.message }));
   return true; // Reply later.
 });
 

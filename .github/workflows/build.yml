@@ -16,6 +16,9 @@ jobs:
       - run: npm test
       - run: go test ./...
         working-directory: helper
+      - name: Test in Chrome
+        run: node test/chrome.js
+        timeout-minutes: 8
       - name: Install the package
         run: |
           mkdir -p "$HOME/Library/Application Support/Google/Chrome"

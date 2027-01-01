@@ -143,7 +143,7 @@ try {
   // The first store users got a helper that didn't know the store's ID.
   installHelper('a'.repeat(32));
   await popup.until(`/too old/.test(document.getElementById('setup-text').textContent)`);
-  assert.ok(await popup.run(visible('download')));
+  assert.ok(await popup.run(visible(process.platform === 'linux' ? 'command' : 'download')));
   console.log('ok  an old helper is recognized, and the page offers the new one');
   installHelper();
   await popup.until(visible('login'));
@@ -233,7 +233,10 @@ try {
   })`);
   await popup.run(`chrome.runtime.sendMessage({ type: 'set', update: {} }); 0`);
   await popup.run(`chrome.runtime.sendMessage({ type: 'set', update: {} }); 0`);
-  await sleep(1000);
+  await sleep(500);
+  await popup.run('location.reload()').catch(() => {}); // Opening the popup during the attempt must show a working switch.
+  await sleep(500);
+  await popup.until(`${visible('home')} && document.getElementById('on').checked`);
   const clicked = Date.now();
   await popup.run(`document.getElementById('on').click()`);
   await popup.until(headline('Mullvad is off'));
