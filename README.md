@@ -4,7 +4,7 @@ Use Mullvad VPN in your browser only, while the rest of your computer keeps its 
 A free, open source extension for Chrome, Brave, Edge and other Chromium browsers on macOS, Windows and Linux.
 You need a Mullvad account, but not the Mullvad app.
 
-**[Download](https://github.com/ertugrulkutluer/mullvad-extension-unofficial/releases/latest)** · [Website](https://ertugrulkutluer.github.io/mullvad-extension-unofficial/) · [Türkçe](https://ertugrulkutluer.github.io/mullvad-extension-unofficial/tr/)
+**[Add from the Chrome Web Store](https://chromewebstore.google.com/detail/ecfpdcfpmifbmamondbcelmehhcklmng)** · [Website](https://ertugrulkutluer.github.io/mullvad-extension-unofficial/) · [Türkçe](https://ertugrulkutluer.github.io/mullvad-extension-unofficial/tr/)
 
 This is an independent project. It is not made, endorsed or supported by Mullvad VPN AB.
 
@@ -27,10 +27,9 @@ The extension is in English and Turkish.
 
 You need a Mullvad account.
 
-1. Download `extension.zip` from [Releases](https://github.com/ertugrulkutluer/mullvad-extension-unofficial/releases) and unzip it to a folder you'll keep.
-2. Open `chrome://extensions` or `brave://extensions`, turn on Developer mode, click "Load unpacked" and choose that folder.
-3. A page opens. Download the helper there and open it. On Linux, paste the command into a terminal.
-4. Enter your Mullvad account number.
+1. Add it from the [Chrome Web Store](https://chromewebstore.google.com/detail/ecfpdcfpmifbmamondbcelmehhcklmng).
+2. A page opens. Download the helper there and open it. On Linux, paste the command into a terminal.
+3. Enter your Mullvad account number.
 
 The helper isn't signed yet, so macOS and Windows warn about it. The page says how to continue.
 On Linux, browsers installed through Snap or Flatpak usually can't start the helper. Use the browser's own package.
